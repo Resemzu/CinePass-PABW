@@ -1,8 +1,11 @@
+require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
 const path = require('path');
 const { attachSession, requirePageRole, requireApiRole } = require('./middleware/auth');
 const authRoutes = require('./routes/auth');
+const crudRoutes = require('./routes/crud');
+const db = require('./db');
 
 const app = express();
 const publicDir = path.join(__dirname, 'public');
@@ -15,13 +18,16 @@ app.use(attachSession);
 app.get('/', (req, res) => {
   if (!req.session) return res.redirect('/login.html');
   if (req.session.role === 'toolman') return res.redirect('/dashboard.html');
-  return res.redirect('/form-ajuan.html');
+  return res.redirect('/index.html');
 });
 
 // Portal Publik Student / Alumni (tanpa link Toolman)
 app.get('/login.html', (req, res) => {
   if (req.session && (req.session.role === 'student' || req.session.role === 'alumni')) {
-    return res.redirect('/form-ajuan.html');
+    return res.redirect('/index.html');
+  }
+  if (req.session && req.session.role === 'toolman') {
+    return res.redirect('/toolman-login.html');
   }
   res.sendFile(path.join(publicDir, 'login.html'));
 });
@@ -50,14 +56,37 @@ app.get('/pengajuan.html', requirePageRole(['student', 'alumni'], '/login.html')
   });
 });
 
+// Halaman Katalog Student/Alumni — guard harus mendahului express.static
+['index.html', 'cinepass.html', 'cinepass-template.html'].forEach(file => {
+  app.get('/' + file, requirePageRole(['student', 'alumni'], '/login.html'), (req, res) => {
+    res.sendFile(path.join(publicDir, file));
+  });
+});
+
 // File statis (CSS/asset) hanya dijalankan SETELAH guard halaman HTML
 app.use(express.static(publicDir, { index: false }));
+
+// Foto pengembalian (uploads) servenya terpisah, bukan halaman HTML publik
+app.use('/uploads', express.static(path.join(publicDir, 'uploads')));
 
 // Endpoint API
 app.use('/api/auth', authRoutes);
 app.use('/api/pengajuan', requireApiRole(['student', 'alumni']), require('./routes/pengajuan'));
 app.use('/api/alat', require('./routes/alat'));
 app.use('/api/dashboard', requireApiRole(['toolman']), require('./routes/dashboard'));
+
+// Health check database (wajib terautentikasi)
+app.get('/api/health', requireApiRole(['student', 'alumni', 'toolman']), async (_req, res) => {
+  try {
+    await db.query('SELECT 1');
+    res.json({ status: 'ok', database: 'cinepass_db' });
+  } catch (_err) {
+    res.status(503).json({ status: 'error', message: 'Database belum dapat dihubungi' });
+  }
+});
+
+// API tambahan (keranjang, jadwal, pengembalian) — semua endpoint butuh JWT
+app.use('/api', requireApiRole(['student', 'alumni', 'toolman']), crudRoutes);
 
 // Handler 404 khusus API agar selalu membalas JSON (bukan HTML)
 app.use('/api', (req, res) => {

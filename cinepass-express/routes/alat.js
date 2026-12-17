@@ -56,7 +56,8 @@ router.get('/', requireApiRole(['student', 'alumni', 'toolman']), async (req, re
   try {
     const search = (req.query.search || '').trim();
     const [rows] = await db.query(
-      `SELECT a.*, k.nama_kategori,
+      `SELECT a.*, a.nama_alat AS nama, k.nama_kategori, k.nama_kategori AS kategori,
+        NULL AS spesifikasi,
         (SELECT GROUP_CONCAT(p.nama_pendukung SEPARATOR '\n')
          FROM m_alat_pendukung p WHERE p.alat_id = a.id) AS alat_pendukung,
         (SELECT GROUP_CONCAT(pk.nama_paket SEPARATOR '\n')
@@ -73,6 +74,34 @@ router.get('/', requireApiRole(['student', 'alumni', 'toolman']), async (req, re
       return res.json(rows.map(({ harga_sewa, ...tanpaHarga }) => tanpaHarga));
     }
     res.json(rows);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// READ detail 1 alat (katalog / halaman detail) — m_alat JOIN m_kategori
+router.get('/:id', requireApiRole(['student', 'alumni', 'toolman']), async (req, res) => {
+  try {
+    const [rows] = await db.query(
+      `SELECT a.*, a.nama_alat AS nama, k.nama_kategori AS kategori,
+        (SELECT GROUP_CONCAT(p.nama_pendukung SEPARATOR ' | ')
+         FROM m_alat_pendukung p WHERE p.alat_id = a.id) AS alat_pendukung,
+        (SELECT GROUP_CONCAT(pk.nama_paket SEPARATOR ' | ')
+         FROM m_paket_alat pk WHERE pk.alat_id = a.id) AS paket_alat,
+        NULL AS spesifikasi
+       FROM m_alat a
+       JOIN m_kategori k ON a.kategori_id = k.id
+       WHERE a.id = ?`,
+      [req.params.id]
+    );
+    if (rows.length === 0) return res.status(404).json({ error: 'Alat tidak ditemukan' });
+
+    // Aturan tegas yang sama dengan daftar alat: Student tidak melihat harga sewa.
+    if (req.session.role === 'student') {
+      const { harga_sewa, ...tanpaHarga } = rows[0];
+      return res.json(tanpaHarga);
+    }
+    res.json(rows[0]);
   } catch (err) {
     res.status(500).json({ error: err.message });
   }

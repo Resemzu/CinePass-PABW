@@ -100,7 +100,7 @@ router.post('/student', async (req, res) => {
       message: 'Login Student berhasil',
       role: 'student',
       token,
-      redirect: '/form-ajuan.html'
+      redirect: '/index.html'
     });
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -130,7 +130,7 @@ router.post('/alumni', async (req, res) => {
       message: 'Login Alumni berhasil',
       role: 'alumni',
       token,
-      redirect: '/form-ajuan.html'
+      redirect: '/index.html'
     });
   } catch (err) {
     res.status(500).json({ error: err.message });

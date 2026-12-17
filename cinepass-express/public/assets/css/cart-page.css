@@ -1,0 +1,33 @@
+/* Compact cart page matching the CinePass Figma composition */
+.cart-page{position:relative;min-height:calc(100vh - 210px);padding-bottom:92px}
+.cart-title{align-items:center;margin:14px 0 20px}
+.cart-title h1{font:700 24px var(--cp-mono);letter-spacing:-.6px;color:#111}
+.cart-title small{font:9px var(--cp-mono);letter-spacing:1px;color:#777}
+.cart-title>span{font:9px var(--cp-mono);color:#777;letter-spacing:.4px}
+.cart-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 16px;align-items:stretch}
+.cart-item{position:relative;display:grid;grid-template-columns:112px minmax(0,1fr) 28px;gap:14px;align-items:center;min-height:134px;padding:12px 13px;background:#fff;border:1px solid #bcbcbc;border-radius:7px;margin:0;overflow:hidden}
+.cart-item>img{width:112px;height:108px;object-fit:cover;object-position:center;background:#f1f1f1;border:1px solid #eee;filter:grayscale(.65)}
+.cart-item>div{min-width:0;padding:3px 0}
+.cart-item>div>small{display:block;padding-right:30px;font:9px/1.45 var(--cp-mono);letter-spacing:.15px;color:#777;text-transform:uppercase}
+.cart-item h3{font:600 13px/1.35 var(--cp-mono);letter-spacing:-.15px;margin:7px 0 9px;color:#151515;min-height:0}
+.cart-item p{font:8px/1.65 var(--cp-mono);color:#555;margin:2px 0;white-space:normal}
+.cart-item>div>button[data-edit]{margin:8px 0 0;border:0;border-bottom:1px solid #888;border-radius:0;background:transparent;padding:2px 0;color:#555;font:8px var(--cp-mono);cursor:pointer}
+.cart-item>button[data-remove]{position:absolute;right:13px;bottom:11px;width:24px;height:24px;padding:0;margin:0;border:0;background:transparent;color:#444;font-size:17px;line-height:24px;cursor:pointer}
+.cart-item>button[data-remove]:hover{color:#a00000}
+.cart-grid>.empty-inline{grid-column:1/-1;border:1px dashed #bbb;background:#fff;padding:28px;text-align:center;font:11px var(--cp-mono)}
+.cart-submit-row{display:flex;justify-content:flex-end;margin:22px 0 0}
+.cart-submit{display:flex;align-items:center;gap:28px;padding:10px 18px;border:1px solid #777;border-radius:22px;background:#e6e6e6;color:#171717;font:600 11px var(--cp-mono);cursor:pointer;transition:background .15s}
+.cart-submit:hover{background:#d7d7d7}.cart-submit span{font-size:14px}
+.cart-edit-modal{position:fixed;inset:0;margin:auto;width:min(460px,calc(100vw - 28px));max-height:min(88dvh,680px);overflow:auto;padding:0;border:0;border-radius:7px;background:#fff;color:#111;box-shadow:0 22px 70px #0006}
+.cart-edit-modal::backdrop{background:rgba(0,0,0,.56);backdrop-filter:blur(2px)}
+.cart-edit-modal form{position:relative;display:grid;gap:14px;padding:27px 28px 25px}
+.cart-edit-modal form>small{font:500 9px var(--cp-mono);letter-spacing:1px;color:#777}
+.cart-edit-modal h2{font:600 17px/1.4 var(--cp-mono);margin:0;padding-right:26px}
+.cart-edit-modal label{display:grid;gap:7px;font:500 9px var(--cp-mono);color:#555}
+.cart-edit-modal input{width:100%;padding:10px;border:1px solid #c8c8c8;border-radius:3px;background:#fff;font:11px var(--cp-mono);color:#111}
+.cart-edit-close{position:absolute;right:14px;top:13px;width:28px;height:28px;border:1px solid #ccc;border-radius:50%;background:#fff;font:19px var(--cp-sans);cursor:pointer}
+.cart-edit-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:5px}
+.cart-edit-actions button{border:1px solid #888;border-radius:3px;padding:10px 14px;background:#fff;font:10px var(--cp-mono);cursor:pointer}
+.cart-edit-actions .cart-edit-save{background:#111;color:white;border-color:#111}
+@media(max-width:760px){.cart-grid{grid-template-columns:1fr;gap:10px}.cart-item{grid-template-columns:88px minmax(0,1fr) 25px;min-height:120px;gap:11px;padding:10px}.cart-item>img{width:88px;height:98px}.cart-item h3{font-size:12px}.cart-submit-row{margin-top:16px}.cart-page{padding-bottom:70px}}
+@media(max-width:420px){.cart-item{grid-template-columns:70px minmax(0,1fr) 22px;gap:8px}.cart-item>img{width:70px;height:88px}.cart-item h3{font-size:11px}.cart-item p{font-size:7px}.cart-item>div>small{font-size:8px}.cart-submit{width:100%;justify-content:space-between}}
