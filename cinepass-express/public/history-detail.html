@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CinePass — Identitas yang Terambil</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="navbar">
+    <a href="dashboard.html" class="navbar-brand"><span class="brand-mark">C</span><span>CinePass</span></a>
+    <div class="nav-right-group">
+  <span class="role-badge">Toolman</span>
+  <button type="button" class="nav-logout-btn" onclick="fetch('/api/auth/logout',{method:'POST'}).then(r=>r.json()).then(d=>location.href=d.redirect||'/toolman-login.html')">Keluar</button>
+</div>
+
+  </header>
+
+  <main class="page-shell page-shell-wide">
+    <a href="dashboard.html" class="back-header">
+      <svg viewBox="0 0 28 24" width="24" height="20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M18 12H4M10 6l-6 6 6 6M22 4v16"/></svg>
+      <h1>Identitas yang Terambil</h1>
+    </a>
+
+    <div class="history-split">
+      <!-- Kolom Kiri: Identitas -->
+      <section>
+        <div class="field-group"><label class="field-label">Nama</label><input class="cp-input" id="hNama" readonly></div>
+        <div class="field-row-2">
+          <div class="field-group"><label class="field-label">Kelas</label><input class="cp-input" id="hKelas" readonly></div>
+          <div class="field-group"><label class="field-label">Email</label><input class="cp-input" id="hEmail" readonly></div>
+        </div>
+        <div class="field-row-2">
+          <div class="field-group"><label class="field-label">Siapa</label><input class="cp-input" id="hRole" readonly></div>
+          <div class="field-group"><label class="field-label">Total Harga</label><input class="cp-input" id="hHarga" readonly></div>
+        </div>
+        <div class="field-group">
+          <label class="field-label">Alasan Peminjaman</label>
+          <textarea class="cp-textarea" id="hAlasan" readonly style="min-height:175px;"></textarea>
+        </div>
+
+        <!-- Hanya tampil untuk Alumni yang memiliki bukti pembayaran -->
+        <button type="button" class="btn-pill btn-pill-dark btn-block" id="btnBuktiAlumni" style="display:none;margin-bottom:10px;" onclick="document.getElementById('modalBuktiAlumni').classList.add('show')">Lihat Bukti Pembayaran (Alumni)</button>
+
+        <!-- Hanya tampil jika status Decline -->
+        <div class="field-group" id="wrapDecline" style="display:none;">
+          <label class="field-label">Alasan Decline</label>
+          <textarea class="cp-textarea is-muted" id="hDecline" readonly style="min-height:80px;"></textarea>
+        </div>
+      </section>
+
+      <!-- Kolom Kanan: Status + 3 Kelompok Alat sesuai gambar terbaru -->
+      <section>
+        <div class="history-status-row">
+          <div class="history-status-title" id="hStatusTitle">Status: Masih Pakai</div>
+          <button type="button" class="problem-badge" id="badgeBermasalah" style="display:none;" onclick="bukaMasalahPertama()">
+            <span class="problem-dot">!</span>
+            <span>Alat Bermasalah</span>
+          </button>
+        </div>
+
+        <div class="group-label">Alat yang telah dikembalikan</div>
+        <div class="eq-grid-light" id="grpReturned"></div>
+
+        <div class="group-label">Alat yang masih mempunyai waktu</div>
+        <div class="eq-grid-light" id="grpActive"></div>
+
+        <button type="button" class="btn-pill btn-pill-dark btn-block" style="margin:14px 0 4px;" id="btnMintaKembali" onclick="document.getElementById('modalMinta').classList.add('show')">
+          Minta Kembalikan Sekarang
+        </button>
+
+        <div class="group-label">Alat yang harus dikembalikan</div>
+        <div class="eq-grid-light" id="grpOverdue"></div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="demo-footer">
+    <a href="form-ajuan.html">Form Student</a> •
+    <a href="pengajuan.html">Halaman Pengajuan</a> •
+    <a href="dashboard.html">Dashboard Toolman</a> •
+    <a href="alat.html">Kelola Alat</a>
+  </footer>
+
+  <!-- Modal 1: Apakah Yakin Minta Kembalikan Sekarang? -->
+  <div class="modal-backdrop" id="modalMinta">
+    <div class="glass-modal compact">
+      <p style="font-size:15px;font-weight:700;">Apakah Yakin Minta Kembalikan Sekarang?</p>
+      <div class="glass-btn-row">
+        <button type="button" class="btn-pill btn-pill-dark" onclick="kirimMintaKembali()">Iya</button>
+        <button type="button" class="btn-pill" onclick="document.getElementById('modalMinta').classList.remove('show')">Tidak</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 2: Split Glass Modal Keterangan Kerusakan (Foto Kiri + Deskripsi Kanan) -->
+  <div class="modal-backdrop" id="modalKerusakan" onclick="if(event.target===this)this.classList.remove('show')">
+    <div class="glass-modal wide">
+      <div class="split-modal-grid">
+        <div style="display:flex; flex-direction:column; gap:8px;">
+          <div class="proof-frame">
+            <img id="dmgImg" src="" alt="Foto Alat Bermasalah">
+          </div>
+          <label class="btn-pill btn-pill-mid" style="padding:6px 12px; font-size:11px; cursor:pointer;">
+            Upload Foto Kerusakan (.jpg)
+            <input type="file" accept="image/*" style="display:none;" onchange="handleDmgPhoto(event)">
+          </label>
+        </div>
+
+        <div style="display:flex; flex-direction:column; gap:8px;">
+          <p style="font-size:14px; font-weight:700;" id="dmgTitle">Keterangan Kerusakan</p>
+          <select id="dmgStatus" class="cp-select" style="background:rgba(255,255,255,.85);">
+            <option value="dikembalikan">Sudah Dikembalikan</option>
+            <option value="dipinjam">Masih Mempunyai Waktu</option>
+            <option value="harus_dikembalikan">Harus Dikembalikan</option>
+            <option value="bermasalah">Bermasalah / Rusak</option>
+          </select>
+          <label style="font-size:11.5px; display:flex; align-items:center; gap:6px; cursor:pointer;">
+            <input type="checkbox" id="dmgIsRusak"> Tandai Alat Bermasalah / Rusak
+          </label>
+          <textarea class="glass-textarea" id="dmgText" placeholder="Tuliskan detail kerusakan atau catatan pengembalian alat..." style="flex:1; min-height:140px; margin-top:2px;"></textarea>
+        </div>
+      </div>
+
+      <div class="glass-btn-row">
+        <button type="button" class="btn-pill btn-pill-dark" onclick="simpanKerusakan()">Simpan Keterangan</button>
+        <button type="button" class="btn-pill" onclick="document.getElementById('modalKerusakan').classList.remove('show')">Tutup</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 3: Bukti Bayaran Alumni -->
+  <div class="modal-backdrop" id="modalBuktiAlumni" onclick="if(event.target===this)this.classList.remove('show')">
+    <div class="glass-modal compact">
+      <div class="proof-frame"><img id="imgBuktiAlumni" src="" alt="Bukti Pembayaran Alumni"></div>
+      <div style="margin-top:14px;">
+        <button type="button" class="btn-pill btn-pill-dark btn-block" onclick="document.getElementById('modalBuktiAlumni').classList.remove('show')">Tutup</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="cp-toast" id="toast"></div>
+
+  <script>
+    const id = new URLSearchParams(location.search).get('id');
+    const MONTHS = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+    const fmtDt = v => { if(!v) return '-'; const d=new Date(v); return `${String(d.getDate()).padStart(2,'0')} ${MONTHS[d.getMonth()]}, ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`; };
+    const esc = s => String(s || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    const toast = m => { const t = document.getElementById('toast'); t.textContent = m; t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 2600); };
+
+    let data = null;
+    let activeItem = null;
+    let uploadedDmgPhoto = null;
+
+    function cardHtml(i) {
+      const rusak = i.is_rusak === 1 || i.status_item === 'bermasalah';
+      const ico = rusak
+        ? `<button type="button" class="mini-icon-btn danger" title="Lihat Keterangan Kerusakan" onclick="bukaKerusakan(${i.id})">!</button>`
+        : `<button type="button" class="mini-icon-btn ${i.status_item === 'dikembalikan' ? 'ok' : ''}" title="Ubah Status / Catat Kerusakan" onclick="bukaKerusakan(${i.id})">
+             <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M9 12l2 2 4-4"/></svg>
+           </button>`;
+      return `
+        <div class="eq-card-light clickable ${rusak ? 'is-damaged' : ''}" onclick="bukaKerusakan(${i.id})">
+          <div class="eq-light-thumb"><img src="${esc(i.foto_kerusakan || i.gambar)}" alt="${esc(i.nama_alat)}"></div>
+          <div class="eq-light-body">
+            <div>
+              <div class="eq-light-head">
+                <span class="eq-light-title">${esc(i.nama_alat)}</span>
+                <span style="font-size:10px;font-weight:700;">${i.jumlah}x</span>
+              </div>
+              <div class="eq-light-cat">${esc(i.nama_kategori)}</div>
+            </div>
+            <div class="eq-light-foot">
+              <div><div>Ambil : ${fmtDt(i.tgl_ambil)}</div><div>Kembali: ${fmtDt(i.tgl_kembali)}</div></div>
+              <div class="eq-corner-actions" onclick="event.stopPropagation()">${ico}</div>
+            </div>
+          </div>
+        </div>`;
+    }
+
+    async function load() {
+      const res = await fetch('/api/dashboard/' + id);
+      if (!res.ok) return toast('Data tidak ditemukan.');
+      data = await res.json();
+      const isAlumni = data.role === 'Alumni';
+
+      document.getElementById('hNama').value = data.nama;
+      document.getElementById('hKelas').value = data.kelas;
+      document.getElementById('hEmail').value = data.email;
+      document.getElementById('hRole').value = isAlumni ? 'Alumni' : 'Peserta Didik';
+      document.getElementById('hHarga').value = isAlumni ? 'Rp ' + Number(data.total_harga || 0).toLocaleString('id-ID') : 'Rp0';
+      document.getElementById('hAlasan').value = data.alasan_peminjaman;
+
+      // Bukti pembayaran hanya ditampilkan untuk Alumni
+      const btnAlumni = document.getElementById('btnBuktiAlumni');
+      if (isAlumni && data.bukti_pembayaran) {
+        btnAlumni.style.display = 'inline-flex';
+        document.getElementById('imgBuktiAlumni').src = data.bukti_pembayaran;
+      } else {
+        btnAlumni.style.display = 'none';
+      }
+
+      const wrapDecline = document.getElementById('wrapDecline');
+      if (data.status === 'Decline' && data.alasan_decline) {
+        wrapDecline.style.display = 'block';
+        document.getElementById('hDecline').value = data.alasan_decline;
+      } else {
+        wrapDecline.style.display = 'none';
+      }
+
+      const statusLabel = data.status === 'Terambil'
+        ? (data.status_pengembalian === 'Diminta Kembali' ? 'Diminta Kembali' : 'Masih Pakai')
+        : data.status;
+      document.getElementById('hStatusTitle').textContent = 'Status: ' + statusLabel;
+      document.getElementById('badgeBermasalah').style.display = data.has_masalah ? 'inline-flex' : 'none';
+      document.getElementById('btnMintaKembali').style.display = (data.status === 'Terambil' || data.status === 'Approved') ? 'inline-flex' : 'none';
+
+      const items = data.items || [];
+      const returned = items.filter(i => i.status_item === 'dikembalikan' || i.status_item === 'bermasalah');
+      const active = items.filter(i => i.status_item === 'dipinjam');
+      const overdue = items.filter(i => i.status_item === 'harus_dikembalikan');
+
+      document.getElementById('grpReturned').innerHTML = returned.map(cardHtml).join('') || '<div class="group-empty">Belum ada alat dikembalikan.</div>';
+      document.getElementById('grpActive').innerHTML = active.map(cardHtml).join('') || '<div class="group-empty">Tidak ada alat yang sedang berjalan.</div>';
+      document.getElementById('grpOverdue').innerHTML = overdue.map(cardHtml).join('') || '<div class="group-empty">Tidak ada alat terlambat.</div>';
+    }
+
+    function bukaKerusakan(detailId) {
+      activeItem = (data.items || []).find(x => x.id === detailId);
+      if (!activeItem) return;
+      uploadedDmgPhoto = activeItem.foto_kerusakan || null;
+      document.getElementById('dmgTitle').textContent = 'Keterangan Kerusakan — ' + activeItem.nama_alat;
+      document.getElementById('dmgImg').src = activeItem.foto_kerusakan || activeItem.gambar;
+      document.getElementById('dmgStatus').value = activeItem.status_item;
+      document.getElementById('dmgIsRusak').checked = activeItem.is_rusak === 1 || activeItem.status_item === 'bermasalah';
+      document.getElementById('dmgText').value = activeItem.keterangan_kerusakan || '';
+      document.getElementById('modalKerusakan').classList.add('show');
+    }
+
+    function bukaMasalahPertama() {
+      const m = (data.items || []).find(i => i.is_rusak === 1 || i.status_item === 'bermasalah');
+      if (m) bukaKerusakan(m.id);
+    }
+
+    function handleDmgPhoto(e) {
+      const f = e.target.files[0]; if (!f) return;
+      const r = new FileReader();
+      r.onload = ev => { uploadedDmgPhoto = ev.target.result; document.getElementById('dmgImg').src = ev.target.result; };
+      r.readAsDataURL(f);
+    }
+
+    async function simpanKerusakan() {
+      if (!activeItem) return;
+      await fetch(`/api/dashboard/${id}/item/${activeItem.id}`, {
+        method: 'PUT', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          status_item: document.getElementById('dmgStatus').value,
+          is_rusak: document.getElementById('dmgIsRusak').checked,
+          keterangan_kerusakan: document.getElementById('dmgText').value.trim(),
+          foto_kerusakan: uploadedDmgPhoto
+        })
+      });
+      document.getElementById('modalKerusakan').classList.remove('show');
+      load(); toast('Keterangan alat berhasil disimpan.');
+    }
+
+    async function kirimMintaKembali() {
+      await fetch('/api/dashboard/' + id, {
+        method: 'PUT', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'minta_kembali' })
+      });
+      document.getElementById('modalMinta').classList.remove('show');
+      load(); toast('Status diubah ke Diminta Kembali.');
+    }
+
+    load();
+  </script>
+</body>
+</html>

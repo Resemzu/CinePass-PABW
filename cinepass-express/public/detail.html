@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CinePass — Identitas yang Mengajukkan</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="navbar">
+    <a href="dashboard.html" class="navbar-brand"><span class="brand-mark">C</span><span>CinePass</span></a>
+    <div class="nav-right-group">
+  <span class="role-badge">Toolman</span>
+  <button type="button" class="nav-logout-btn" onclick="fetch('/api/auth/logout',{method:'POST'}).then(r=>r.json()).then(d=>location.href=d.redirect||'/toolman-login.html')">Keluar</button>
+</div>
+
+  </header>
+
+  <main class="page-shell">
+    <a href="dashboard.html" class="back-header">
+      <svg viewBox="0 0 28 24" width="24" height="20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M18 12H4M10 6l-6 6 6 6M22 4v16"/></svg>
+      <h1>Identitas yang Mengajukkan</h1>
+    </a>
+
+    <div class="form-grid-2">
+      <div>
+        <div class="field-group"><label class="field-label">Nama</label><input class="cp-input" id="dNama" readonly></div>
+        <div class="field-row-2">
+          <div class="field-group"><label class="field-label">Kelas</label><input class="cp-input" id="dKelas" readonly></div>
+          <div class="field-group"><label class="field-label">Email</label><input class="cp-input" id="dEmail" readonly></div>
+        </div>
+        <div class="field-row-2">
+          <div class="field-group"><label class="field-label">Siapa</label><input class="cp-input" id="dRole" readonly></div>
+          <div class="field-group"><label class="field-label">Total Harga</label><input class="cp-input" id="dHarga" readonly></div>
+        </div>
+        <!-- Tombol Bukti Bayaran: HANYA aktif & menampilkan gambar jika role = Alumni -->
+        <button type="button" class="btn-pill btn-block btn-h-input" id="btnBukti" onclick="bukaBukti()">Bukti Bayaran</button>
+      </div>
+
+      <div>
+        <div class="field-group"><label class="field-label">Alasan Peminjaman</label><textarea class="cp-textarea" id="dAlasan" readonly style="min-height:104px;"></textarea></div>
+        <div class="field-group" style="margin-bottom:0;"><label class="field-label">Alasan Decline</label><textarea class="cp-textarea is-muted" id="dDecline" readonly placeholder="Tidak ada alasan penolakan..." style="min-height:104px;"></textarea></div>
+      </div>
+    </div>
+  </main>
+
+  <section class="dark-equipment-section">
+    <div class="page-shell" style="padding-top:0; padding-bottom:0;">
+      <h2 class="section-heading-white">Alat yang diajukkan</h2>
+      <div class="eq-grid-dark" id="dAlatList"></div>
+    </div>
+  </section>
+
+  <!-- Split Glass Modal khusus Alumni (Gambar 5) -->
+  <div class="modal-backdrop" id="modalBukti" onclick="if(event.target===this)this.classList.remove('show')">
+    <div class="glass-modal wide">
+      <div class="split-modal-grid">
+        <div class="proof-frame" id="proofFrame"></div>
+        <div style="display:flex; flex-direction:column;">
+          <p style="font-weight:700;">Alasan ditolak</p>
+          <textarea class="glass-textarea" id="modalTolak" placeholder="Tuliskan alasan jika bukti transfer tidak valid..." style="flex:1;"></textarea>
+        </div>
+      </div>
+      <div class="glass-btn-row">
+        <button type="button" class="btn-pill btn-pill-dark" onclick="tolakPengajuan()">Tolak</button>
+        <button type="button" class="btn-pill" onclick="document.getElementById('modalBukti').classList.remove('show')">Batalkan Aksi</button>
+      </div>
+    </div>
+  </div>
+  <div class="cp-toast" id="toast"></div>
+
+  <script>
+    const id = new URLSearchParams(location.search).get('id');
+    const MONTHS = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+    const fmtDt = v => { if(!v) return '-'; const d=new Date(v); return `${String(d.getDate()).padStart(2,'0')} ${MONTHS[d.getMonth()]}, ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`; };
+    const esc = s => String(s || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    const toast = m => { const t = document.getElementById('toast'); t.textContent = m; t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 2500); };
+
+    let detail = null;
+
+    async function load() {
+      const res = await fetch('/api/dashboard/' + id);
+      if (!res.ok) return toast('Data tidak ditemukan.');
+      detail = await res.json();
+      const isAlumni = detail.role === 'Alumni';
+
+      document.getElementById('dNama').value = detail.nama;
+      document.getElementById('dKelas').value = detail.kelas;
+      document.getElementById('dEmail').value = detail.email;
+      document.getElementById('dRole').value = isAlumni ? 'Alumni' : 'Peserta Didik';
+      document.getElementById('dHarga').value = isAlumni ? 'Rp ' + Number(detail.total_harga || 0).toLocaleString('id-ID') : 'RP -';
+      document.getElementById('dAlasan').value = detail.alasan_peminjaman;
+      document.getElementById('dDecline').value = detail.alasan_decline || '';
+      document.getElementById('modalTolak').value = detail.alasan_decline || '';
+
+      const btn = document.getElementById('btnBukti');
+      if (isAlumni && detail.bukti_pembayaran) {
+        btn.disabled = false;
+        btn.className = 'btn-pill btn-pill-dark btn-block btn-h-input';
+        btn.textContent = 'Bukti Bayaran';
+        document.getElementById('proofFrame').innerHTML = `<img src="${esc(detail.bukti_pembayaran)}" alt="Bukti Transfer Alumni">`;
+      } else {
+        // Student / tanpa bukti pembayaran: nonaktifkan tombol dan kosongkan gambar bukti
+        btn.disabled = true;
+        btn.className = 'btn-pill btn-pill-disabled btn-block btn-h-input';
+        btn.textContent = isAlumni ? 'Belum Ada Bukti Pembayaran' : 'Bukti Bayaran (Hanya Alumni)';
+        document.getElementById('proofFrame').innerHTML = '';
+      }
+
+      document.getElementById('dAlatList').innerHTML = (detail.items || []).map(i => `
+        <div class="eq-card-dark">
+          <div class="eq-thumb"><img src="${esc(i.gambar)}" alt="${esc(i.nama_alat)}"></div>
+          <div class="eq-info">
+            <div>
+              <div class="eq-top"><div class="eq-name">${esc(i.nama_alat)}</div><div class="eq-qty">${i.jumlah}x</div></div>
+              <div class="eq-cat">${esc(i.nama_kategori)}</div>
+            </div>
+            <div class="eq-sched">
+              <div><span>Ambil</span>: ${fmtDt(i.tgl_ambil)}</div>
+              <div><span>Kembali</span>: ${fmtDt(i.tgl_kembali)}</div>
+            </div>
+          </div>
+        </div>`).join('');
+    }
+
+    function bukaBukti() {
+      if (detail && detail.role === 'Alumni' && detail.bukti_pembayaran) {
+        document.getElementById('modalBukti').classList.add('show');
+      }
+    }
+
+    async function tolakPengajuan() {
+      await fetch('/api/dashboard/' + id, {
+        method: 'PUT', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: 'Decline', alasan_decline: document.getElementById('modalTolak').value.trim() || 'Bukti pembayaran ditolak' })
+      });
+      document.getElementById('modalBukti').classList.remove('show');
+      load(); toast('Status diubah menjadi Decline.');
+    }
+
+    load();
+  </script>
+</body>
+</html>

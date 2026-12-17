@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CinePass — Login Toolman</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="portal-body">
+  <header class="navbar">
+    <span class="navbar-brand">
+      <span class="brand-mark">C</span>
+      <span>CinePass</span>
+    </span>
+    <span class="role-badge">Toolman</span>
+  </header>
+
+  <main class="toolman-login-wrap">
+    <form class="toolman-login-card" id="formToolmanLogin">
+      <h1>Akses Staf Toolman</h1>
+      <p class="toolman-login-sub">
+        Halaman ini khusus staf pengelola inventaris TeFa CinePass. Masukkan email dan kata sandi untuk membuka Dashboard.
+      </p>
+
+      <div class="field-group">
+        <label class="field-label" for="tmEmail">Email</label>
+        <input class="cp-input" type="email" id="tmEmail" required placeholder="toolman@cinepass.sch.id" autocomplete="username">
+      </div>
+
+      <div class="field-group">
+        <label class="field-label" for="tmPass">Password</label>
+        <div class="inline-wrap has-badge">
+          <input class="cp-input" type="password" id="tmPass" required placeholder="Masukkan password..." autocomplete="current-password">
+          <button type="button" class="inline-badge" onclick="togglePass()" title="Lihat/sembunyikan password" style="border:none;cursor:pointer;">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div id="tmError" style="color:#b83232;font-size:11px;min-height:16px;margin-bottom:10px;"></div>
+
+      <button type="submit" class="btn-pill btn-pill-dark btn-block btn-h-input" id="tmBtn">Masuk Dashboard</button>
+    </form>
+  </main>
+
+  <footer class="demo-footer">
+    <span>CinePass TeFa — Internal Toolman Access</span>
+  </footer>
+
+  <script>
+    function togglePass() {
+      const inp = document.getElementById('tmPass');
+      inp.type = inp.type === 'password' ? 'text' : 'password';
+    }
+
+    document.getElementById('formToolmanLogin').addEventListener('submit', async e => {
+      e.preventDefault();
+      const btn = document.getElementById('tmBtn');
+      const errEl = document.getElementById('tmError');
+      errEl.textContent = '';
+      btn.disabled = true;
+      btn.textContent = 'Memeriksa...';
+
+      const res = await fetch('/api/auth/toolman', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: document.getElementById('tmEmail').value.trim(),
+          password: document.getElementById('tmPass').value
+        })
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        errEl.textContent = data.error || 'Login gagal.';
+        btn.disabled = false;
+        btn.textContent = 'Masuk Dashboard';
+        return;
+      }
+      location.href = data.redirect;
+    });
+  </script>
+</body>
+</html>
