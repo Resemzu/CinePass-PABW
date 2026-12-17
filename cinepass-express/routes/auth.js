@@ -1,10 +1,15 @@
 const express = require('express');
 const crypto = require('crypto');
+const jwt = require('jsonwebtoken');
 const router = express.Router();
 const db = require('../db');
-const { requireApiRole } = require('../middleware/auth');
+const {
+  JWT_SECRET,
+  JWT_EXPIRES_IN,
+  TOKEN_COOKIE,
+  requireApiRole
+} = require('../middleware/auth');
 
-const SESSION_COOKIE = 'cp_session';
 const SESSION_HOURS = 12;
 
 function hashPassword(password) {
@@ -22,7 +27,6 @@ function verifyPassword(password, stored) {
   return crypto.timingSafeEqual(derived, storedBuf);
 }
 
-// Dipanggil saat server start agar akun Toolman default selalu punya password hash valid
 async function ensureDefaultToolman() {
   const email = 'toolman@cinepass.sch.id';
   const [rows] = await db.query(`SELECT id, password_hash FROM users WHERE email = ? LIMIT 1`, [email]);
@@ -40,25 +44,40 @@ async function ensureDefaultToolman() {
   }
 }
 
-async function createSession(req, res, { user_id = null, role, nama = null, email = null, kartu_identitas = null }) {
-  // Bersihkan session lama jika ada
-  if (req.sessionToken) {
-    await db.query(`DELETE FROM t_sessions WHERE token = ?`, [req.sessionToken]);
+async function issueJwtSession(res, { user_id = null, role, nama = null, email = null, kartu_identitas = null }) {
+  const jti = crypto.randomBytes(32).toString('hex');
+
+  // Khusus Alumni: simpan foto kartu identitas di DB agar payload JWT tetap kecil & cepat
+  if (kartu_identitas) {
+    await db.query(
+      `INSERT INTO t_sessions (token, user_id, role, nama, email, kartu_identitas, expired_at)
+       VALUES (?, ?, ?, ?, ?, ?, DATE_ADD(NOW(), INTERVAL ? HOUR))`,
+      [jti, user_id, role, nama, email, kartu_identitas, SESSION_HOURS]
+    );
   }
-  const token = crypto.randomBytes(32).toString('hex');
-  await db.query(
-    `INSERT INTO t_sessions (token, user_id, role, nama, email, kartu_identitas, expired_at)
-     VALUES (?, ?, ?, ?, ?, ?, DATE_ADD(NOW(), INTERVAL ? HOUR))`,
-    [token, user_id, role, nama, email, kartu_identitas, SESSION_HOURS]
+
+  const token = jwt.sign(
+    {
+      jti,
+      user_id,
+      role,
+      nama,
+      email,
+      has_kartu: Boolean(kartu_identitas)
+    },
+    JWT_SECRET,
+    { expiresIn: JWT_EXPIRES_IN }
   );
+
   res.setHeader(
     'Set-Cookie',
-    `${SESSION_COOKIE}=${token}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${SESSION_HOURS * 3600}`
+    `${TOKEN_COOKIE}=${token}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${SESSION_HOURS * 3600}`
   );
+  return token;
 }
 
 function clearSessionCookie(res) {
-  res.setHeader('Set-Cookie', `${SESSION_COOKIE}=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0`);
+  res.setHeader('Set-Cookie', `${TOKEN_COOKIE}=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0`);
 }
 
 // LOGIN 1: STUDENT (Kode 5 digit, default di DB: 11111)
@@ -76,14 +95,19 @@ router.post('/student', async (req, res) => {
       return res.status(401).json({ error: 'Kode verifikasi tidak valid. Hubungi Toolman.' });
     }
 
-    await createSession(req, res, { role: 'student', nama: 'Peserta Didik' });
-    res.json({ message: 'Login Student berhasil', role: 'student', redirect: '/form-ajuan.html' });
+    const token = await issueJwtSession(res, { role: 'student', nama: 'Peserta Didik' });
+    res.json({
+      message: 'Login Student berhasil',
+      role: 'student',
+      token,
+      redirect: '/form-ajuan.html'
+    });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
 });
 
-// LOGIN 2: ALUMNI (Wajib upload 1 foto Kartu Pelajar / Halaman Identitas Buku Saku)
+// LOGIN 2: ALUMNI (Upload 1 foto Kartu Pelajar / Halaman Identitas Buku Saku)
 router.post('/alumni', async (req, res) => {
   try {
     const { foto_kartu, file_name } = req.body;
@@ -97,14 +121,23 @@ router.post('/alumni', async (req, res) => {
       return res.status(400).json({ error: 'Ukuran foto maksimal sekitar 7 MB.' });
     }
 
-    await createSession(req, res, { role: 'alumni', nama: 'Alumni', kartu_identitas: foto_kartu });
-    res.json({ message: 'Login Alumni berhasil', role: 'alumni', redirect: '/form-ajuan.html' });
+    const token = await issueJwtSession(res, {
+      role: 'alumni',
+      nama: 'Alumni',
+      kartu_identitas: foto_kartu
+    });
+    res.json({
+      message: 'Login Alumni berhasil',
+      role: 'alumni',
+      token,
+      redirect: '/form-ajuan.html'
+    });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
 });
 
-// LOGIN 3: TOOLMAN (Halaman login khusus lewat URL langsung)
+// LOGIN 3: TOOLMAN
 router.post('/toolman', async (req, res) => {
   try {
     const email = String(req.body.email || '').trim().toLowerCase();
@@ -122,13 +155,18 @@ router.post('/toolman', async (req, res) => {
       return res.status(401).json({ error: 'Email atau password Toolman salah.' });
     }
 
-    await createSession(req, res, {
+    const token = await issueJwtSession(res, {
       user_id: rows[0].id,
       role: 'toolman',
       nama: rows[0].nama_lengkap,
       email: rows[0].email
     });
-    res.json({ message: 'Login Toolman berhasil', role: 'toolman', redirect: '/dashboard.html' });
+    res.json({
+      message: 'Login Toolman berhasil',
+      role: 'toolman',
+      token,
+      redirect: '/dashboard.html'
+    });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -152,11 +190,14 @@ router.get('/me', (req, res) => {
 router.post('/logout', async (req, res) => {
   try {
     const oldRole = req.session ? req.session.role : null;
-    if (req.sessionToken) {
-      await db.query(`DELETE FROM t_sessions WHERE token = ?`, [req.sessionToken]);
+    if (req.session && req.session.jti) {
+      await db.query(`DELETE FROM t_sessions WHERE token = ?`, [req.session.jti]);
     }
     clearSessionCookie(res);
-    res.json({ message: 'Berhasil logout', redirect: oldRole === 'toolman' ? '/toolman-login.html' : '/login.html' });
+    res.json({
+      message: 'Berhasil logout',
+      redirect: oldRole === 'toolman' ? '/toolman-login.html' : '/login.html'
+    });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
