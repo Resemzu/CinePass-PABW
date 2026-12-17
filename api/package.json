@@ -1,0 +1,1 @@
+{"name":"cinepass-api","version":"1.0.0","description":"CinePass REST API untuk tugas PABW","main":"server.js","scripts":{"start":"node server.js","dev":"node --watch server.js"},"dependencies":{"cors":"^2.8.5","dotenv":"^16.4.7","express":"^4.21.2","jsonwebtoken":"^9.0.3","multer":"^2.5.0","mysql2":"^3.12.0"}}
