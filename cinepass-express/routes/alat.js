@@ -144,21 +144,45 @@ router.post('/', requireApiRole(['toolman']), async (req, res) => {
   }
 });
 
-// UPDATE alat
+// UPDATE alat (partial update aman: field yang tidak dikirim dipertahankan)
 router.put('/:id', requireApiRole(['toolman']), async (req, res) => {
   const conn = await db.getConnection();
   try {
     const { nama_alat, kategori, kondisi, alat_pendukung, paket_alat, stok, harga_sewa, deskripsi, gambar } = req.body;
-    await conn.beginTransaction();
-    const kategori_id = await getOrCreateKategori(conn, kategori);
+    const hasAny = [nama_alat, kategori, kondisi, alat_pendukung, paket_alat, stok, harga_sewa, deskripsi, gambar]
+      .some(v => v !== undefined);
+    if (!hasAny) return res.status(400).json({ error: 'Tidak ada data untuk diubah.' });
 
+    const [rows] = await conn.query(
+      'SELECT id, nama_alat, kategori_id, kondisi, harga_sewa, stok, deskripsi, gambar FROM m_alat WHERE id = ? LIMIT 1',
+      [req.params.id]
+    );
+    if (rows.length === 0) return res.status(404).json({ error: 'Alat tidak ditemukan.' });
+    const old = rows[0];
+
+    const kategori_id = kategori !== undefined && kategori !== null && String(kategori).trim() !== ''
+      ? await getOrCreateKategori(conn, kategori)
+      : old.kategori_id;
+
+    await conn.beginTransaction();
     await conn.query(
       `UPDATE m_alat
        SET kategori_id=?, nama_alat=?, kondisi=?, harga_sewa=?, stok=?, deskripsi=?, gambar=?
        WHERE id=?`,
-      [kategori_id, nama_alat.trim(), kondisi || 'Baik', Number(harga_sewa || 0), Number(stok || 1), deskripsi || '', gambar, req.params.id]
+      [
+        kategori_id,
+        nama_alat !== undefined ? String(nama_alat).trim() : old.nama_alat,
+        kondisi !== undefined ? (kondisi || 'Baik') : old.kondisi,
+        harga_sewa !== undefined ? Number(harga_sewa || 0) : old.harga_sewa,
+        stok !== undefined ? Number(stok || 1) : old.stok,
+        deskripsi !== undefined ? (deskripsi || '') : old.deskripsi,
+        gambar !== undefined ? gambar : old.gambar,
+        req.params.id
+      ]
     );
-    await syncRelasiAlat(conn, req.params.id, alat_pendukung, paket_alat);
+    if (alat_pendukung !== undefined || paket_alat !== undefined) {
+      await syncRelasiAlat(conn, req.params.id, alat_pendukung, paket_alat);
+    }
     await conn.commit();
     res.json({ message: 'Alat berhasil diperbarui' });
   } catch (err) {

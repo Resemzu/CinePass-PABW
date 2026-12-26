@@ -4,7 +4,6 @@ const cors = require('cors');
 const path = require('path');
 const { attachSession, requirePageRole, requireApiRole } = require('./middleware/auth');
 const authRoutes = require('./routes/auth');
-const crudRoutes = require('./routes/crud');
 const db = require('./db');
 
 const app = express();
@@ -85,8 +84,10 @@ app.get('/api/health', requireApiRole(['student', 'alumni', 'toolman']), async (
   }
 });
 
-// API tambahan (keranjang, jadwal, pengembalian) — semua endpoint butuh JWT
-app.use('/api', requireApiRole(['student', 'alumni', 'toolman']), crudRoutes);
+// API tambahan per resource (Orang 2) — semua endpoint butuh JWT
+app.use('/api/keranjang', requireApiRole(['student', 'alumni', 'toolman']), require('./routes/keranjang'));
+app.use('/api/jadwal', requireApiRole(['student', 'alumni', 'toolman']), require('./routes/jadwal'));
+app.use('/api/pengembalian', requireApiRole(['student', 'alumni', 'toolman']), require('./routes/pengembalian'));
 
 // Handler 404 khusus API agar selalu membalas JSON (bukan HTML)
 app.use('/api', (req, res) => {
