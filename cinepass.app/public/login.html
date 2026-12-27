@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CinePass — Pass of Cinema</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="portal-body">
+  <header class="navbar">
+    <a href="/login.html" class="navbar-brand">
+      <span class="brand-mark">C</span>
+      <span>CinePass</span>
+    </a>
+  </header>
+
+  <main class="portal-main">
+    <h1 class="portal-heading">Pass of Cinema</h1>
+
+    <section class="portal-cards-grid">
+      <!-- Kartu 1: Peserta Didik (Kode Verifikasi 5 Digit) -->
+      <article class="portal-card" onclick="bukaStudentModal()">
+        <div class="portal-card-img">
+          <img alt="Peserta Didik" src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 410'><rect width='400' height='410' fill='%23252525'/><rect x='0' y='280' width='400' height='130' fill='%23161616'/><rect x='30' y='20' width='120' height='180' fill='%233b3b3b'/><circle cx='90' cy='80' r='28' fill='%23d8d8d8' opacity='.65'/><circle cx='170' cy='145' r='34' fill='%23cfcfcf'/><path d='M110 340 Q118 205 170 205 Q222 205 232 340 Z' fill='%230d0d0d'/><rect x='190' y='168' width='115' height='74' rx='8' fill='%23111' stroke='%23999' stroke-width='4'/><circle cx='288' cy='205' r='26' fill='%23333' stroke='%23ddd' stroke-width='5'/><circle cx='288' cy='205' r='12' fill='%23050505'/><rect x='220' y='148' width='44' height='22' rx='4' fill='%231f1f1f'/><line x1='248' y1='242' x2='248' y2='390' stroke='%230a0a0a' stroke-width='10'/><line x1='248' y1='262' x2='175' y2='395' stroke='%23151515' stroke-width='8'/><line x1='248' y1='262' x2='335' y2='395' stroke='%23151515' stroke-width='8'/><rect x='305' y='40' width='70' height='220' fill='%231a1a1a'/></svg>">
+        </div>
+        <h2 class="portal-card-title">Peserta Didik</h2>
+        <p class="portal-card-desc">
+          Halaman ini khusus untuk Peserta Didik yang masih menempuh pendidikannya. Untuk memasukinya, Anda harus memasukkan kode verifikasi yang telah Toolman bagikan.
+        </p>
+      </article>
+
+      <!-- Kartu 2: Pintu Alumni (Upload Foto Kartu Pelajar / Buku Saku) -->
+      <article class="portal-card" onclick="bukaAlumniModal()">
+        <div class="portal-card-img">
+          <img alt="Pintu Alumni" src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 410'><rect width='400' height='410' fill='%232e2e2e'/><rect x='0' y='265' width='400' height='145' fill='%23141414'/><polygon points='70,0 180,0 260,300 10,300' fill='%23ffffff' opacity='.07'/><circle cx='120' cy='150' r='28' fill='%23d0d0d0'/><path d='M72 345 Q78 198 120 198 Q162 198 168 345 Z' fill='%23111'/><circle cx='295' cy='142' r='26' fill='%23bfbfbf'/><path d='M248 340 Q254 190 295 190 Q336 190 342 340 Z' fill='%23222'/><rect x='150' y='155' width='95' height='60' rx='6' fill='%23080808' stroke='%23aaa' stroke-width='3'/><rect x='235' y='170' width='46' height='30' rx='4' fill='%231c1c1c'/><line x1='198' y1='215' x2='198' y2='395' stroke='%23000' stroke-width='10'/><line x1='198' y1='240' x2='135' y2='395' stroke='%230e0e0e' stroke-width='8'/><line x1='198' y1='240' x2='265' y2='395' stroke='%230e0e0e' stroke-width='8'/><rect x='30' y='30' width='65' height='55' rx='4' fill='%23e5e5e5' opacity='.55'/><line x1='62' y1='85' x2='62' y2='290' stroke='%23101010' stroke-width='5'/></svg>">
+        </div>
+        <h2 class="portal-card-title">Pintu Alumni</h2>
+        <p class="portal-card-desc">
+          Halaman ini khusus untuk Alumni yang telah menempuh pendidikannya. Untuk memasukinya, Anda harus mengupload bukti berupa kartu pelajar/buku saku yang ada.
+        </p>
+      </article>
+
+      <!-- Kartu 3: Pintu UMKM/Publik -->
+      <article class="portal-card" onclick="bukaUmkmModal()">
+        <div class="portal-card-img">
+          <img alt="Pintu UMKM/Publik" src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 410'><rect width='400' height='410' fill='%23333333'/><rect x='0' y='255' width='400' height='155' fill='%231b1b1b'/><rect x='42' y='198' width='130' height='82' rx='5' fill='%230d0d0d' stroke='%23999' stroke-width='3'/><rect x='54' y='210' width='106' height='58' fill='%23bdbdbd' opacity='.65'/><circle cx='120' cy='115' r='26' fill='%23d9d9d9'/><path d='M70 250 Q80 155 120 155 Q160 155 170 250 Z' fill='%23121212'/><circle cx='228' cy='108' r='24' fill='%23b5b5b5'/><path d='M185 260 Q192 150 228 150 Q264 150 272 260 Z' fill='%23202020'/><circle cx='325' cy='125' r='25' fill='%23cfcfcf'/><path d='M280 285 Q288 168 325 168 Q362 168 370 285 Z' fill='%230f0f0f'/><rect x='235' y='198' width='90' height='56' rx='6' fill='%230a0a0a' stroke='%23bbb' stroke-width='3'/><rect x='25' y='35' width='90' height='42' fill='%23efefef' opacity='.5'/></svg>">
+        </div>
+        <h2 class="portal-card-title">Pintu UMKM/Publik</h2>
+        <p class="portal-card-desc">
+          Halaman ini dapat diakses semua orang yang memerlukan jasa sebuah pembuatan aset digital ataupun jasa yang kami sediakan.
+        </p>
+      </article>
+    </section>
+
+    <div class="portal-help-row">
+      <span>Butuh bantuan?</span>
+      <a class="help-social-link" href="https://wa.me/6281200000000" target="_blank" rel="noopener" title="WhatsApp Admin" style="background:#25d366;color:#fff;">
+        <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor"><path d="M12.04 2a9.9 9.9 0 0 0-8.48 15.02L2 22l5.12-1.5A9.9 9.9 0 1 0 12.04 2zm0 18a8.1 8.1 0 0 1-4.13-1.13l-.3-.18-3.04.89.9-2.96-.2-.3A8.1 8.1 0 1 1 12.04 20zm4.44-6.06c-.24-.12-1.43-.7-1.65-.78-.22-.08-.38-.12-.54.12s-.62.78-.76.94c-.14.16-.28.18-.52.06a6.6 6.6 0 0 1-3.27-2.86c-.12-.2-.01-.31.11-.43.1-.1.24-.28.36-.42.12-.14.16-.24.24-.4.08-.16.04-.3-.02-.42-.06-.12-.54-1.3-.74-1.78-.2-.47-.4-.4-.54-.41h-.46c-.16 0-.42.06-.64.3s-.84.82-.84 2 .86 2.32.98 2.48c.12.16 1.7 2.6 4.12 3.64 1.53.66 2.13.72 2.9.6.46-.07 1.43-.58 1.63-1.14.2-.56.2-1.04.14-1.14-.06-.1-.22-.16-.46-.28z"/></svg>
+      </a>
+      <a class="help-social-link" href="https://instagram.com" target="_blank" rel="noopener" title="Instagram Studio" style="background:linear-gradient(45deg,#f09433,#e6683c,#dc2743,#cc2366,#bc1888);color:#fff;border-radius:6px;">
+        <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.1"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/></svg>
+      </a>
+    </div>
+  </main>
+
+  <!-- Footer Hitam (TANPA link Toolman) -->
+  <footer class="portal-footer">
+    <div class="portal-footer-inner">
+      <div>
+        <div class="navbar-brand">
+          <span class="brand-mark">C</span>
+          <span>CinePass</span>
+        </div>
+        <p class="portal-footer-desc">
+          CinePass adalah platform terpercaya yang disediakan langsung oleh instansi untuk memenuhi kebutuhan digital yang memuat kebutuhan peralatan perfilman dan sebagai wadah program Teaching Factory (TeFa) yang memuat kebutuhan katalog jasa yang disediakan maupun sebagai wadah showcase portofolio yang ada.
+        </p>
+      </div>
+
+      <div>
+        <div class="portal-footer-links-title">Relate Links:</div>
+        <div class="portal-footer-links">
+          <button type="button" onclick="bukaStudentModal()">Pintu Peserta Didik</button>
+          <button type="button" onclick="bukaAlumniModal()">Pintu Alumni</button>
+          <button type="button" onclick="bukaUmkmModal()">Pintu UMKM/Publik</button>
+          <a href="https://wa.me/6281200000000" target="_blank" rel="noopener">Whatsapp Admin</a>
+          <a href="https://instagram.com" target="_blank" rel="noopener">Instagram Studio</a>
+          <a href="https://instagram.com" target="_blank" rel="noopener">Instagram Instansi</a>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- MODAL 1: STUDENT — KODE VERIFIKASI 5 KOTAK -->
+  <div class="modal-backdrop" id="modalStudent" onclick="if(event.target===this)tutupModal('modalStudent')">
+    <div class="glass-modal otp-glass-box" id="otpGlassBox">
+      <div class="otp-title">KODE VERIFIKASI</div>
+      <div class="otp-digit-row" id="otpInputs">
+        <div class="otp-digit-wrap"><input class="otp-digit" type="text" inputmode="numeric" maxlength="1" aria-label="Digit 1"></div>
+        <div class="otp-digit-wrap"><input class="otp-digit" type="text" inputmode="numeric" maxlength="1" aria-label="Digit 2"></div>
+        <div class="otp-digit-wrap"><input class="otp-digit" type="text" inputmode="numeric" maxlength="1" aria-label="Digit 3"></div>
+        <div class="otp-digit-wrap"><input class="otp-digit" type="text" inputmode="numeric" maxlength="1" aria-label="Digit 4"></div>
+        <div class="otp-digit-wrap"><input class="otp-digit" type="text" inputmode="numeric" maxlength="1" aria-label="Digit 5"></div>
+      </div>
+      <div class="otp-error" id="otpError"></div>
+    </div>
+  </div>
+
+  <!-- MODAL 2: ALUMNI — DROP JPG/PNG/HEIC -->
+  <div class="modal-backdrop" id="modalAlumni" onclick="if(event.target===this)tutupModal('modalAlumni')">
+    <div class="glass-modal upload-glass-box">
+      <div class="alumni-dropzone" id="dropzone" onclick="document.getElementById('alumniFile').click()">
+        <span class="dropzone-main-text" id="dropzoneText">Drop jpg/png/heic</span>
+        <img id="alumniPreview" style="display:none;" alt="Preview Kartu Pelajar">
+        <span id="alumniFileName" style="display:none;font-size:11px;margin-top:8px;color:#fff;"></span>
+        <input type="file" id="alumniFile" accept=".jpg,.jpeg,.png,.heic,.heif,.webp,image/*" style="display:none;" onchange="handleAlumniFile(this.files[0])">
+      </div>
+      <div class="alumni-caption">Upload 1 foto Kartu Pelajar atau Halaman Identitas Buku Saku</div>
+      <button type="button" class="btn-pill btn-pill-dark" id="btnAlumniUpload" style="min-width:140px;" onclick="klikUploadAlumni()">Upload</button>
+      <div class="otp-error" id="alumniError" style="margin-top:8px;"></div>
+    </div>
+  </div>
+
+  <!-- MODAL 3: UMKM / PUBLIK -->
+  <div class="modal-backdrop" id="modalUmkm" onclick="if(event.target===this)tutupModal('modalUmkm')">
+    <div class="glass-modal compact">
+      <p style="font-weight:700;font-size:15px;margin-bottom:8px;">Pintu UMKM / Publik</p>
+      <p style="font-size:12px;">Katalog jasa digital dan showcase portofolio TeFa segera tersedia. Untuk pemesanan jasa saat ini, silakan hubungi admin melalui WhatsApp.</p>
+      <div class="glass-btn-row">
+        <a href="https://wa.me/6281200000000" target="_blank" rel="noopener" class="btn-pill btn-pill-dark">WhatsApp Admin</a>
+        <button type="button" class="btn-pill" onclick="tutupModal('modalUmkm')">Tutup</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const digits = [...document.querySelectorAll('.otp-digit')];
+    let alumniFotoData = null;
+    let alumniFotoName = '';
+    let isSubmittingStudent = false;
+
+    // Cegah browser membuka file lokal (file:///) jika file terlepas di luar kotak dropzone
+    ['dragover', 'drop'].forEach(ev => {
+      window.addEventListener(ev, e => e.preventDefault());
+    });
+
+    function bukaStudentModal() {
+      document.getElementById('otpError').textContent = '';
+      digits.forEach(d => d.value = '');
+      document.getElementById('modalStudent').classList.add('show');
+      setTimeout(() => digits[0].focus(), 80);
+    }
+
+    function bukaAlumniModal() {
+      document.getElementById('alumniError').textContent = '';
+      document.getElementById('modalAlumni').classList.add('show');
+    }
+
+    function bukaUmkmModal() {
+      document.getElementById('modalUmkm').classList.add('show');
+    }
+
+    function tutupModal(id) {
+      document.getElementById(id).classList.remove('show');
+    }
+
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape') {
+        ['modalStudent', 'modalAlumni', 'modalUmkm'].forEach(tutupModal);
+      }
+    });
+
+    // Helper fetch aman: menangani respons HTML/error non-JSON tanpa SyntaxError
+    async function postJsonSafe(url, payload) {
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+
+      const text = await res.text();
+      let data = null;
+      try {
+        data = JSON.parse(text);
+      } catch {
+        data = null;
+      }
+
+      if (!res.ok) {
+        const cleanText = text.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 140);
+        throw new Error((data && data.error) ? data.error : `Error ${res.status}: ${cleanText || 'Gagal menghubungi server.'}`);
+      }
+      if (!data) {
+        throw new Error(`Respons server bukan JSON (status ${res.status}).`);
+      }
+      return data;
+    }
+
+    // Logika 5 kotak OTP Student (auto-next, backspace, paste, auto-submit)
+    digits.forEach((input, idx) => {
+      input.addEventListener('input', () => {
+        input.value = input.value.replace(/\D/g, '').slice(0, 1);
+        document.getElementById('otpError').textContent = '';
+        if (input.value && idx < digits.length - 1) digits[idx + 1].focus();
+        const fullCode = digits.map(d => d.value).join('');
+        if (fullCode.length === 5) submitStudentCode(fullCode);
+      });
+
+      input.addEventListener('keydown', e => {
+        if (e.key === 'Backspace' && !input.value && idx > 0) digits[idx - 1].focus();
+        if (e.key === 'ArrowLeft' && idx > 0) digits[idx - 1].focus();
+        if (e.key === 'ArrowRight' && idx < digits.length - 1) digits[idx + 1].focus();
+      });
+
+      input.addEventListener('paste', e => {
+        e.preventDefault();
+        const pasted = (e.clipboardData.getData('text') || '').replace(/\D/g, '').slice(0, 5);
+        pasted.split('').forEach((ch, i) => { if (digits[i]) digits[i].value = ch; });
+        if (pasted.length === 5) submitStudentCode(pasted);
+      });
+    });
+
+    async function submitStudentCode(code) {
+      if (isSubmittingStudent) return;
+      isSubmittingStudent = true;
+
+      const box = document.getElementById('otpGlassBox');
+      const errEl = document.getElementById('otpError');
+      errEl.textContent = '';
+
+      try {
+        const data = await postJsonSafe('/api/auth/student', { code });
+        location.href = data.redirect;
+      } catch (err) {
+        errEl.textContent = err.message;
+        box.classList.remove('shake');
+        void box.offsetWidth;
+        box.classList.add('shake');
+        digits.forEach(d => d.value = '');
+        digits[0].focus();
+        isSubmittingStudent = false;
+      }
+    }
+
+    // Drag & Drop Upload Foto Kartu Pelajar / Buku Saku (Alumni)
+    const dropzone = document.getElementById('dropzone');
+    ['dragenter', 'dragover'].forEach(ev => {
+      dropzone.addEventListener(ev, e => {
+        e.preventDefault();
+        e.stopPropagation();
+        dropzone.classList.add('is-dragover');
+      });
+    });
+    ['dragleave', 'drop'].forEach(ev => {
+      dropzone.addEventListener(ev, e => {
+        e.preventDefault();
+        e.stopPropagation();
+        dropzone.classList.remove('is-dragover');
+      });
+    });
+    dropzone.addEventListener('drop', e => {
+      const file = e.dataTransfer && e.dataTransfer.files[0];
+      if (file) handleAlumniFile(file);
+    });
+
+    function handleAlumniFile(file) {
+      if (!file) return;
+      const errEl = document.getElementById('alumniError');
+      const btn = document.getElementById('btnAlumniUpload');
+      errEl.textContent = '';
+
+      if (!/\.(jpe?g|png|heic|heif|webp)$/i.test(file.name) && !file.type.startsWith('image/')) {
+        errEl.textContent = 'Format file harus jpg, png, atau heic.';
+        return;
+      }
+
+      if (file.size > 7 * 1024 * 1024) {
+        errEl.textContent = 'Ukuran foto terlalu besar. Maksimal 7 MB.';
+        return;
+      }
+
+      alumniFotoName = file.name;
+      const reader = new FileReader();
+      reader.onerror = () => {
+        errEl.textContent = 'Gagal membaca file foto. Coba pilih ulang.';
+      };
+      reader.onload = ev => {
+        alumniFotoData = ev.target.result;
+        const preview = document.getElementById('alumniPreview');
+        const txt = document.getElementById('dropzoneText');
+        const fn = document.getElementById('alumniFileName');
+
+        if (/\.heic$/i.test(file.name) || /\.heif$/i.test(file.name)) {
+          preview.style.display = 'none';
+          txt.style.display = 'inline';
+          txt.textContent = 'File HEIC siap diupload';
+        } else {
+          txt.style.display = 'none';
+          preview.src = alumniFotoData;
+          preview.style.display = 'block';
+        }
+        fn.style.display = 'inline';
+        fn.textContent = file.name;
+        btn.disabled = false;
+        btn.textContent = 'Upload & Masuk';
+      };
+      reader.readAsDataURL(file);
+    }
+
+    async function klikUploadAlumni() {
+      if (!alumniFotoData) {
+        document.getElementById('alumniFile').click();
+        return;
+      }
+      const btn = document.getElementById('btnAlumniUpload');
+      const errEl = document.getElementById('alumniError');
+      errEl.textContent = '';
+      btn.disabled = true;
+      btn.textContent = 'Memproses...';
+
+      try {
+        const data = await postJsonSafe('/api/auth/alumni', {
+          foto_kartu: alumniFotoData,
+          file_name: alumniFotoName
+        });
+        location.href = data.redirect;
+      } catch (err) {
+        errEl.textContent = err.message;
+        btn.disabled = false;
+        btn.textContent = 'Upload & Masuk';
+      }
+    }
+  </script>
+</body>
+</html>
