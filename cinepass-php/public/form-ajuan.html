@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CinePass — Form Ajuan</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="navbar">
+    <a href="form-ajuan.html" class="navbar-brand"><span class="brand-mark">C</span><span>CinePass</span></a>
+    <nav class="navbar-center">
+      <a href="form-ajuan.html" class="active">Beranda</a>
+      <a href="pengajuan.html">Pengajuan</a>
+    </nav>
+    <div class="nav-right-group">
+      <span class="role-badge" id="roleBadge">Student</span>
+      <button type="button" class="nav-logout-btn" onclick="logout()">Keluar</button>
+    </div>
+  </header>
+
+  <main class="page-shell">
+    <a href="pengajuan.html" class="back-header">
+      <svg viewBox="0 0 28 24" width="24" height="20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M18 12H4M10 6l-6 6 6 6M22 4v16"/></svg>
+      <h1>Form Ajuan</h1>
+    </a>
+
+    <form id="formAjuan">
+      <div class="form-grid-2">
+        <div>
+          <div class="field-group">
+            <label class="field-label" for="nama">Nama</label>
+            <input class="cp-input" id="nama" required placeholder="Contoh: Reihan Muhammad Ikhlas...">
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="kelas" id="kelasLabel">Kelas</label>
+            <input class="cp-input" id="kelas" required placeholder="Contoh: 11 BP 1 (2025)...">
+          </div>
+          <div class="field-row-2">
+            <div class="field-group" style="margin-bottom:0;">
+              <label class="field-label" for="email">Email</label>
+              <div class="inline-wrap">
+                <input class="cp-input" type="email" id="email" required placeholder="nama@email.com">
+                <button type="button" class="inline-send" onclick="kirimOtp()">send</button>
+              </div>
+            </div>
+            <div class="field-group" style="margin-bottom:0;">
+              <label class="field-label" for="kodeOtp">Kode Verifikasi Email</label>
+              <div class="inline-wrap has-badge">
+                <input class="cp-input" id="kodeOtp" maxlength="6" placeholder="Contoh: 999983..." oninput="cekOtp()">
+                <span class="inline-badge" id="otpBadge">
+                  <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.8"><path d="M20 6L9 17l-5-5"/></svg>
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Hanya menampilkan TOTAL HARGA untuk Alumni (upload bukti pindah ke pengajuan.html) -->
+          <div class="alumni-billing-box" id="alumniBillingBox" style="display:none;">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <span style="font-size:12px;font-weight:700;">Total Harga Sewa (1 Hari)</span>
+              <strong id="liveTotalHarga" style="font-size:15px;">Rp 0</strong>
+            </div>
+            <div style="font-size:10px;color:#666;margin-top:4px;">
+              Upload bukti pembayaran dilakukan setelah pengajuan dikirim, di halaman <strong>Pengajuan</strong>.
+            </div>
+          </div>
+        </div>
+
+        <div style="display:flex; flex-direction:column; justify-content:space-between; height:100%;">
+          <div class="field-group">
+            <label class="field-label" for="alasan">Alasan Peminjaman</label>
+            <textarea class="cp-textarea tall" id="alasan" required placeholder="Contoh: Untuk keperluan produksi film pendek..."></textarea>
+          </div>
+          <button type="submit" class="btn-pill btn-pill-dark btn-block btn-h-input">Ajukan Peminjaman</button>
+        </div>
+      </div>
+    </form>
+  </main>
+
+  <section class="dark-equipment-section">
+    <div class="page-shell" style="padding-top:0; padding-bottom:0;">
+      <h2 class="section-heading-white">Alat yang diajukkan</h2>
+      <div class="eq-grid-dark" id="alatGrid"></div>
+    </div>
+  </section>
+
+  <!-- Modal Sukses Pengajuan -->
+  <div class="modal-backdrop" id="modalSuccess">
+    <div class="glass-modal">
+      <p>Form Anda Berhasil diajukan, Silahkan Untuk Menunggu Konfirmasi di Halaman Pengajuan</p>
+      <p style="font-size:18px; font-weight:700; margin-top:14px;">ID Ajuan Anda:</p>
+      <div class="glass-id-num" id="kodeHasil"></div>
+      <div id="alumniModalNote" style="display:none;font-size:11px;margin-bottom:10px;"></div>
+      <div class="glass-btn-stack">
+        <a href="form-ajuan.html" class="btn-pill btn-pill-dark btn-block">Kembali Ke Beranda</a>
+        <a href="pengajuan.html" class="btn-pill btn-pill-mid btn-block">Masuk Ke Halaman Pengajuan</a>
+      </div>
+      <p style="font-size:10px; opacity:.92;">Simpan ID Form Ajuan Anda untuk Cek Status, Edit Isi Form, atau Upload Bukti Pembayaran (khusus Alumni).</p>
+    </div>
+  </div>
+  <div class="cp-toast" id="toast"></div>
+
+  <script>
+    let sessionRole = 'student';
+    let alatData = [];
+    let emailVerified = false;
+
+    const esc = s => String(s || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    const fmtRp = n => 'Rp ' + Number(n || 0).toLocaleString('id-ID');
+    const toast = m => { const t = document.getElementById('toast'); t.textContent = m; t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 3200); };
+
+    async function logout() {
+      const res = await fetch('/api/auth/logout', { method: 'POST' });
+      const data = await res.json();
+      location.href = data.redirect || '/login.html';
+    }
+
+    async function init() {
+      const meRes = await fetch('/api/auth/me');
+      if (meRes.status === 401) { location.href = '/login.html'; return; }
+      const me = await meRes.json();
+      sessionRole = me.role;
+
+      const isAlumni = sessionRole === 'alumni';
+      document.getElementById('roleBadge').textContent = isAlumni ? 'Alumni' : 'Student';
+      document.getElementById('kelasLabel').textContent = isAlumni ? 'Angkatan / Jurusan' : 'Kelas';
+      document.getElementById('kelas').placeholder = isAlumni ? 'Contoh: XI-2 (2023)...' : 'Contoh: 11 BP 1 (2025)...';
+      document.getElementById('alumniBillingBox').style.display = isAlumni ? 'block' : 'none';
+
+      await loadAlat();
+    }
+
+    function hitungTotalAlumni() {
+      if (sessionRole !== 'alumni') return;
+      const ids = [...document.querySelectorAll('input[name="alat"]:checked')].map(el => Number(el.value));
+      const total = ids.reduce((sum, id) => {
+        const item = alatData.find(a => a.id === id);
+        return sum + (item ? Number(item.harga_sewa || 0) : 0);
+      }, 0);
+      document.getElementById('liveTotalHarga').textContent = fmtRp(total);
+    }
+
+    async function kirimOtp() {
+      const email = document.getElementById('email').value.trim();
+      if (!email) return toast('Masukkan email terlebih dahulu.');
+      const res = await fetch('/api/pengajuan/send-otp', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email })
+      });
+      if (res.status === 401) { location.href = '/login.html'; return; }
+      const data = await res.json();
+      document.getElementById('kodeOtp').value = data.kode_otp_demo;
+      await cekOtp();
+      toast('OTP tersimpan di DB (demo): ' + data.kode_otp_demo);
+    }
+
+    async function cekOtp() {
+      const email = document.getElementById('email').value.trim();
+      const kode_otp = document.getElementById('kodeOtp').value.trim();
+      const badge = document.getElementById('otpBadge');
+      if (kode_otp.length !== 6 || !email) { badge.classList.remove('verified'); emailVerified = false; return; }
+      const res = await fetch('/api/pengajuan/verify-otp', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, kode_otp })
+      });
+      const data = await res.json();
+      emailVerified = Boolean(data.verified);
+      badge.classList.toggle('verified', emailVerified);
+    }
+
+    async function loadAlat() {
+      const res = await fetch('/api/alat');
+      if (res.status === 401) { location.href = '/login.html'; return; }
+      alatData = await res.json();
+      const isAlumni = sessionRole === 'alumni';
+
+      document.getElementById('alatGrid').innerHTML = alatData.map((a, idx) => `
+        <label class="eq-card-dark selectable ${idx === 0 ? 'selected' : ''}" onclick="setTimeout(()=>{this.classList.toggle('selected',this.querySelector('input').checked);hitungTotalAlumni();},0)">
+          <input type="checkbox" name="alat" value="${a.id}" ${idx === 0 ? 'checked' : ''}>
+          <div class="eq-thumb"><img src="${esc(a.gambar)}" alt="${esc(a.nama_alat)}"></div>
+          <div class="eq-info">
+            <div>
+              <div class="eq-top">
+                <div class="eq-name">${esc(a.nama_alat)}</div>
+                <div class="eq-qty"><span>1x</span><span class="eq-check"><svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="3"><path d="M20 6L9 17l-5-5"/></svg></span></div>
+              </div>
+              <div class="eq-cat">${esc(a.nama_kategori)}</div>
+              ${isAlumni ? `<span class="eq-price-pill">${fmtRp(a.harga_sewa)} / hari</span>` : ''}
+            </div>
+            <div class="eq-sched">
+              <div><span>Ambil</span>: 09 Januari, 07:00</div>
+              <div><span>Kembali</span>: 09 Januari, 18:00</div>
+            </div>
+          </div>
+        </label>
+      `).join('');
+
+      hitungTotalAlumni();
+    }
+
+    document.getElementById('formAjuan').addEventListener('submit', async e => {
+      e.preventDefault();
+      const items = [...document.querySelectorAll('input[name="alat"]:checked')].map(el => ({
+        alat_id: Number(el.value), jumlah: 1,
+        tgl_ambil: '2026-01-09 07:00:00', tgl_kembali: '2026-01-09 18:00:00'
+      }));
+      if (!items.length) return toast('Pilih minimal 1 alat di bagian bawah.');
+
+      const res = await fetch('/api/pengajuan', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          nama: document.getElementById('nama').value.trim(),
+          kelas: document.getElementById('kelas').value.trim(),
+          email: document.getElementById('email').value.trim(),
+          alasan_peminjaman: document.getElementById('alasan').value.trim(),
+          email_verified: emailVerified,
+          items
+        })
+      });
+      if (res.status === 401) { location.href = '/login.html'; return; }
+      const result = await res.json();
+      if (!res.ok) return toast(result.error);
+
+      document.getElementById('kodeHasil').textContent = result.kode_ajuan;
+      const note = document.getElementById('alumniModalNote');
+      if (sessionRole === 'alumni') {
+        note.style.display = 'block';
+        note.textContent = 'Total Tagihan Sewa Alumni: ' + fmtRp(result.total_harga) + ' — silakan upload bukti bayar di Halaman Pengajuan.';
+      } else {
+        note.style.display = 'none';
+      }
+      document.getElementById('modalSuccess').classList.add('show');
+    });
+
+    init();
+  </script>
+</body>
+</html>

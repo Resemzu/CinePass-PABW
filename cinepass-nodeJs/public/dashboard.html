@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CinePass — Dashboard Toolman</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="navbar">
+    <a href="dashboard.html" class="navbar-brand"><span class="brand-mark">C</span><span>CinePass</span></a>
+    <div class="nav-right-group">
+  <span class="role-badge">Toolman</span>
+  <button type="button" class="nav-logout-btn" onclick="fetch('/api/auth/logout',{method:'POST'}).then(r=>r.json()).then(d=>location.href=d.redirect)">Keluar</button>
+</div>
+
+  </header>
+
+  <main class="page-shell page-shell-wide">
+    <section class="stats-grid">
+      <div class="stat-pill" id="statMenunggu">Menunggu<br>Konfirmasi: 0</div>
+      <div class="stat-pill" id="statSelesai">Peminjaman yang<br>terselesaikan: 0</div>
+      <div class="stat-pill" id="statAlat">Alat yang<br>Terdata: 0</div>
+      <a href="alat.html" class="stat-pill dark">Halaman Alat</a>
+    </section>
+
+    <section class="dash-sec">
+      <div class="dash-head">
+        <h2 class="dash-title">Diajukan</h2>
+        <div class="dash-legend">
+          <span class="lg-item">✓ Approve Pengajuan</span>
+          <span class="lg-item">× Decline Pengajuan</span>
+          <span class="lg-item">■ Detail Pengajuan</span>
+        </div>
+      </div>
+      <div class="cp-tbl-wrap">
+        <table class="cp-tbl">
+          <thead><tr><th style="width:20%;">Nama Pengaju</th><th style="width:10%;">Siapa</th><th style="width:15%;">Kelas</th><th style="width:41%;">Alasan Pengajuan</th><th style="width:14%;">Detail</th></tr></thead>
+          <tbody id="tblDiajukan"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="dash-sec">
+      <div class="dash-head">
+        <h2 class="dash-title">Terambil</h2>
+        <div class="dash-legend">
+          <span class="lg-item">✓ Approve Pengembalian</span>
+          <span class="lg-item">× Catatan Masalah</span>
+          <span class="lg-item">■ Identitas yang Terambil</span>
+        </div>
+      </div>
+      <div class="cp-tbl-wrap">
+        <table class="cp-tbl">
+          <thead><tr><th style="width:22%;">Nama Pengaju</th><th style="width:10%;">Siapa</th><th style="width:16%;">Kelas</th><th style="width:38%;">Kategori Alat yang dipinjam</th><th style="width:14%;">Detail</th></tr></thead>
+          <tbody id="tblTerambil"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="dash-sec">
+      <div class="dash-head">
+        <h2 class="dash-title">Jadwal Peminjaman</h2>
+        <div class="dash-legend"><span class="lg-item">× Hapus / Batalkan Jadwal</span></div>
+      </div>
+      <div class="cp-tbl-wrap">
+        <table class="cp-tbl">
+          <thead><tr><th style="width:20%;">Nama Pengaju</th><th style="width:16%;">Ambil</th><th style="width:16%;">Kembali</th><th style="width:36%;">Kategori Alat yang dipinjam</th><th style="width:12%;">Detail</th></tr></thead>
+          <tbody id="tblJadwal"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="dash-sec">
+      <div class="dash-head">
+        <h2 class="dash-title">History Peminjaman</h2>
+        <div class="dash-legend">
+          <span class="lg-item"><span class="lg-dot green"></span> Selesai</span>
+          <span class="lg-item"><span class="lg-dot red"></span> Decline</span>
+          <span class="lg-item">↺ Rollback</span>
+        </div>
+      </div>
+      <div class="cp-tbl-wrap">
+        <table class="cp-tbl">
+          <thead><tr><th style="width:24%;">Nama Pengaju</th><th style="width:18%;">Kelas</th><th style="width:46%;">Kategori Alat yang dipinjam</th><th style="width:12%;">Detail</th></tr></thead>
+          <tbody id="tblHistory"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <footer class="demo-footer">
+    <a href="form-ajuan.html">Form Student</a> •
+    <a href="pengajuan.html">Halaman Pengajuan</a> •
+    <a href="dashboard.html">Dashboard Toolman</a> •
+    <a href="alat.html">Kelola Alat</a>
+  </footer>
+
+  <div class="modal-backdrop" id="modalConfirm">
+    <div class="glass-modal compact">
+      <p style="font-size:15px;font-weight:700;" id="confirmText">Apakah Anda Yakin</p>
+      <div class="glass-btn-row">
+        <button type="button" class="btn-pill btn-pill-dark" onclick="eksekusiConfirm()">Iya</button>
+        <button type="button" class="btn-pill" onclick="document.getElementById('modalConfirm').classList.remove('show')">Tidak</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="modalDecline">
+    <div class="glass-modal" style="text-align:left;max-width:560px;">
+      <p style="font-weight:700;">Alasan Decline</p>
+      <textarea class="glass-textarea" id="declineText" placeholder="Tuliskan alasan penolakan..."></textarea>
+      <div class="glass-btn-row">
+        <button type="button" class="btn-pill btn-pill-dark" onclick="kirimDecline()">Decline</button>
+        <button type="button" class="btn-pill" onclick="document.getElementById('modalDecline').classList.remove('show')">Batalkan Decline</button>
+      </div>
+    </div>
+  </div>
+  <div class="cp-toast" id="toast"></div>
+
+  <script>
+    const DOC = `<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>`;
+    const CHK = `<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M20 6L9 17l-5-5"/></svg>`;
+    const CRS = `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>`;
+    const RBK = `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.3"><polyline points="1 4 1 10 7 10"/><path d="M3.5 15a9 9 0 1 0 2.1-9.4L1 10"/></svg>`;
+    const BULAN = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+    const fmt = v => { if(!v) return '-'; const d=new Date(v); return `${String(d.getDate()).padStart(2,'0')} ${BULAN[d.getMonth()]} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`; };
+    const esc = s => String(s || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    const toast = m => { const t = document.getElementById('toast'); t.textContent = m; t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 2500); };
+
+    let pending = null, declineId = null;
+
+    async function load() {
+      const d = await (await fetch('/api/dashboard')).json();
+      document.getElementById('statMenunggu').innerHTML = `Menunggu<br>Konfirmasi: ${d.stats.menunggu}`;
+      document.getElementById('statSelesai').innerHTML = `Peminjaman yang<br>terselesaikan: ${d.stats.selesai}`;
+      document.getElementById('statAlat').innerHTML = `Alat yang<br>Terdata: ${d.stats.alat}`;
+
+      document.getElementById('tblDiajukan').innerHTML = d.diajukan.map(r => `
+        <tr>
+          <td>${esc(r.nama)}</td><td>${esc(r.role)}</td><td>${esc(r.kelas)}</td><td>${esc(r.alasan_peminjaman)}</td>
+          <td style="text-align:right;"><div class="row-acts">
+            <a class="ico-btn doc" href="detail.html?id=${r.id}" title="Detail Pengajuan">${DOC}</a>
+            <button class="ico-btn" onclick="openConfirm(${r.id},'Terambil','Apakah Anda Yakin Menyetujui Pengajuan Ini?')">${CHK}</button>
+            <button class="ico-btn" onclick="declineId=${r.id};document.getElementById('declineText').value='';document.getElementById('modalDecline').classList.add('show')">${CRS}</button>
+          </div></td>
+        </tr>`).join('') || '<tr><td colspan="5" style="text-align:center;color:#777;padding:14px;">Tidak ada pengajuan.</td></tr>';
+
+      // Terambil -> membuka history-detail.html (Identitas yang Terambil)
+      document.getElementById('tblTerambil').innerHTML = d.terambil.map(r => `
+        <tr>
+          <td>${esc(r.nama)}</td><td>${esc(r.role)}</td><td>${esc(r.kelas)}</td><td>${esc(r.kategori_list)}</td>
+          <td style="text-align:right;"><div class="row-acts">
+            <a class="ico-btn doc" href="history-detail.html?id=${r.id}" title="Identitas yang Terambil">${DOC}</a>
+            <button class="ico-btn" onclick="openConfirm(${r.id},'Selesai','Apakah Alat Sudah Dikembalikan Lengkap?')">${CHK}</button>
+            <button class="ico-btn" onclick="declineId=${r.id};document.getElementById('declineText').value='';document.getElementById('modalDecline').classList.add('show')">${CRS}</button>
+          </div></td>
+        </tr>`).join('') || '<tr><td colspan="5" style="text-align:center;color:#777;padding:14px;">Tidak ada alat terambil.</td></tr>';
+
+      document.getElementById('tblJadwal').innerHTML = d.jadwal.map(r => `
+        <tr>
+          <td>${esc(r.nama)}</td><td>${fmt(r.tgl_ambil)}</td><td>${fmt(r.tgl_kembali)}</td><td>${esc(r.kategori_list)}</td>
+          <td style="text-align:right;"><div class="row-acts">
+            <a class="ico-btn doc" href="detail.html?id=${r.id}" title="Detail Pengajuan">${DOC}</a>
+            <button class="ico-btn" onclick="declineId=${r.id};document.getElementById('declineText').value='';document.getElementById('modalDecline').classList.add('show')">${CRS}</button>
+          </div></td>
+        </tr>`).join('') || '<tr><td colspan="5" style="text-align:center;color:#777;padding:14px;">Tidak ada jadwal.</td></tr>';
+
+      // History Peminjaman -> membuka history-detail.html sesuai gambar terbaru
+      document.getElementById('tblHistory').innerHTML = d.history.map(r => `
+        <tr class="${r.status === 'Selesai' ? 'row-selesai' : 'row-decline'}">
+          <td>${esc(r.nama)}</td><td>${esc(r.kelas)}</td><td>${esc(r.kategori_list)}</td>
+          <td style="text-align:right;"><div class="row-acts">
+            <a class="ico-btn doc" href="history-detail.html?id=${r.id}" title="Detail Riwayat / Identitas Terambil">${DOC}</a>
+            <button class="ico-btn" onclick="openConfirm(${r.id},'Diajukan','Kembalikan status ke Diajukan?')" title="Rollback">${RBK}</button>
+          </div></td>
+        </tr>`).join('') || '<tr><td colspan="4" style="text-align:center;color:#777;padding:14px;">Belum ada riwayat.</td></tr>';
+    }
+
+    function openConfirm(id, status, text) {
+      pending = { id, status };
+      document.getElementById('confirmText').textContent = text;
+      document.getElementById('modalConfirm').classList.add('show');
+    }
+
+    async function eksekusiConfirm() {
+      await fetch('/api/dashboard/' + pending.id, {
+        method: 'PUT', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: pending.status, alasan_decline: null })
+      });
+      document.getElementById('modalConfirm').classList.remove('show');
+      load(); toast('Status diperbarui.');
+    }
+
+    async function kirimDecline() {
+      await fetch('/api/dashboard/' + declineId, {
+        method: 'PUT', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: 'Decline', alasan_decline: document.getElementById('declineText').value.trim() || 'Ditolak Toolman' })
+      });
+      document.getElementById('modalDecline').classList.remove('show');
+      load(); toast('Ditandai Decline.');
+    }
+
+    load();
+  </script>
+</body>
+</html>

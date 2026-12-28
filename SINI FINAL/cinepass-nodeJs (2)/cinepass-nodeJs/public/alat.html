@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CinePass — Kelola Alat</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="navbar">
+    <a href="dashboard.html" class="navbar-brand"><span class="brand-mark">C</span><span>CinePass</span></a>
+    <div class="nav-right-group">
+  <span class="role-badge">Toolman</span>
+  <button type="button" class="nav-logout-btn" onclick="fetch('/api/auth/logout',{method:'POST'}).then(r=>r.json()).then(d=>location.href=d.redirect||'/toolman-login.html')">Keluar</button>
+</div>
+
+  </header>
+
+  <main class="page-shell page-shell-wide" id="viewList">
+    <div class="search-pill">
+      <input id="searchAlat" placeholder="Cari Alat..." oninput="loadAlat()">
+      <button type="button" onclick="loadAlat()"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button>
+    </div>
+
+    <div class="alat-head-grid">
+      <div class="alat-head-bar">Nama Alat</div>
+      <div class="alat-head-bar">Kondisi</div>
+      <div class="alat-head-bar">Alat Pendukung</div>
+      <div class="alat-head-bar">Paket Alat</div>
+      <div class="alat-head-bar">Del/Edit</div>
+    </div>
+
+    <div class="alat-toolbar">
+      <div class="alat-count-box" id="totalAlat">Alat yang terdata: 0</div>
+      <div class="alat-mode-box">
+        <button type="button" class="tb-btn" id="btnModeEdit" onclick="setMode('edit')">
+          <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg> Edit
+        </button>
+        <button type="button" class="tb-btn active" id="btnModeDelete" onclick="setMode('delete')">
+          <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg> Hapus
+        </button>
+        <button type="button" class="tb-btn" onclick="bukaEditor(null)">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg> Tambah
+        </button>
+        <a href="dashboard.html" class="tb-kembali">Kembali</a>
+      </div>
+    </div>
+
+    <div id="alatContainer"></div>
+    <button type="button" class="fab-top" onclick="window.scrollTo({top:0,behavior:'smooth'})">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+    </button>
+  </main>
+
+  <main class="page-shell page-shell-wide" id="viewForm" style="display:none;">
+    <input type="hidden" id="alatId"><input type="hidden" id="gambarValue">
+
+    <div class="editor-top">
+      <div style="display:flex; flex-direction:column; gap:7px;">
+        <div class="upload-box" onclick="document.getElementById('fileFoto').click()">
+          <img id="fotoPreview" style="display:none;" alt="Preview">
+          <span id="fotoPh" style="color:#666; font-size:15px;">Upload Foto jpg</span>
+          <button type="button" class="upload-clear" onclick="hapusFoto(event)">×</button>
+          <input type="file" id="fileFoto" accept="image/*" style="display:none;" onchange="handleFile(event)">
+        </div>
+        <input class="cp-input" id="gambarUrl" placeholder="Atau tempel URL foto https://..." oninput="if(this.value.trim())setFoto(this.value.trim())" style="font-size:11px;padding:7px 10px;">
+      </div>
+
+      <div class="editor-meta">
+        <div class="name-kat-join">
+          <input id="nama_alat" placeholder="Nama Alat..">
+          <input class="kat-in" id="kategori" placeholder="Kategori.." list="katSaran">
+          <datalist id="katSaran"></datalist>
+        </div>
+        <div class="desc-box"><textarea id="deskripsi" placeholder="Deskripsi alat..."></textarea></div>
+      </div>
+    </div>
+
+    <h3 style="font-size:17px; font-weight:700; margin-bottom:12px;">Keterangan Alat</h3>
+    <div class="ket-grid">
+      <div class="stepper-pill">
+        <div class="stepper-mid"><label>Kondisi Alat</label>
+          <select id="kondisi"><option>Baru</option><option>Sangat Baik</option><option>Baik</option><option>Perlu Servis</option><option>Rusak</option></select>
+        </div>
+      </div>
+      <div class="stepper-pill">
+        <button type="button" class="stepper-btn" onclick="ubahStok(-1)">−</button>
+        <div class="stepper-mid"><label>Jumlah Tersedia</label><input id="stok" type="number" min="0" value="1"></div>
+        <button type="button" class="stepper-btn" onclick="ubahStok(1)">+</button>
+      </div>
+      <div class="stepper-pill">
+        <button type="button" class="stepper-btn" onclick="kurangList('alat_pendukung')">−</button>
+        <div class="stepper-mid"><label>Alat Pendukung (pisah koma)</label><input id="alat_pendukung" value="Tidak ada"></div>
+        <button type="button" class="stepper-btn" onclick="tambahList('alat_pendukung')">+</button>
+      </div>
+      <div class="stepper-pill">
+        <button type="button" class="stepper-btn" onclick="kurangList('paket_alat')">−</button>
+        <div class="stepper-mid"><label>Paket Alat (pisah koma)</label><input id="paket_alat" value="Tidak ada"></div>
+        <button type="button" class="stepper-btn" onclick="tambahList('paket_alat')">+</button>
+      </div>
+      <div class="stepper-pill" style="grid-column:1 / -1;">
+        <div class="stepper-mid"><label>Harga Sewa Alumni / Hari (Rp)</label><input id="harga_sewa" type="number" min="0" step="5000" value="0"></div>
+      </div>
+    </div>
+
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px;">
+      <button type="button" class="btn-pill" style="border:none;" onclick="tutupEditor()">Batal</button>
+      <button type="button" class="btn-pill btn-pill-dark" onclick="simpanAlat()">Simpan</button>
+    </div>
+  </main>
+
+  <footer class="demo-footer">
+    <a href="form-ajuan.html">Form Student</a> •
+    <a href="pengajuan.html">Halaman Pengajuan</a> •
+    <a href="dashboard.html">Dashboard Toolman</a> •
+    <a href="alat.html">Kelola Alat</a>
+  </footer>
+
+  <div class="modal-backdrop" id="modalHapusAlat">
+    <div class="glass-modal compact">
+      <p style="font-weight:700;">Apakah Yakin Hapus Alat Ini Sekarang?</p>
+      <div class="glass-btn-row">
+        <button type="button" class="btn-pill btn-pill-dark" onclick="konfirmasiHapus()">Iya</button>
+        <button type="button" class="btn-pill" onclick="document.getElementById('modalHapusAlat').classList.remove('show')">Tidak</button>
+      </div>
+    </div>
+  </div>
+  <div class="cp-toast" id="toast"></div>
+
+  <script>
+    const esc = s => String(s || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    const toast = m => { const t = document.getElementById('toast'); t.textContent = m; t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 2600); };
+    let dataAlat = [], mode = 'delete', deleteId = null;
+
+    function setMode(m) {
+      mode = m;
+      document.getElementById('btnModeEdit').classList.toggle('active', m === 'edit');
+      document.getElementById('btnModeDelete').classList.toggle('active', m === 'delete');
+      render();
+    }
+
+    async function loadAlat() {
+      const q = document.getElementById('searchAlat').value.trim();
+      const [resA, resK] = await Promise.all([fetch('/api/alat?search=' + encodeURIComponent(q)), fetch('/api/alat/kategori')]);
+      dataAlat = await resA.json();
+      const kats = await resK.json();
+      document.getElementById('totalAlat').textContent = 'Alat yang terdata: ' + dataAlat.length;
+      document.getElementById('katSaran').innerHTML = kats.map(k => `<option value="${esc(k.nama_kategori)}">`).join('');
+      render();
+    }
+
+    function render() {
+      const grp = {};
+      dataAlat.forEach(a => (grp[a.nama_kategori] = grp[a.nama_kategori] || []).push(a));
+      document.getElementById('alatContainer').innerHTML = Object.keys(grp).map(kat => `
+        <h2 class="kat-title">${esc(kat)}</h2>
+        ${grp[kat].map(a => `
+          <div class="alat-row-grid">
+            <div class="alat-cell name-cell">
+              <div class="alat-row-thumb"><img src="${esc(a.gambar)}" alt="${esc(a.nama_alat)}"></div>
+              <strong style="font-size:11.5px;">${esc(a.nama_alat)}</strong>
+            </div>
+            <div class="alat-cell" style="text-align:center;">
+              <select onchange="quickKondisi(${a.id}, this.value)" style="border:none;background:transparent;text-align:center;font-size:11px;cursor:pointer;">
+                ${['Baru','Sangat Baik','Baik','Perlu Servis','Rusak'].map(k => `<option ${a.kondisi === k ? 'selected' : ''}>${k}</option>`).join('')}
+              </select>
+            </div>
+            <div class="alat-cell list-cell">${esc(a.alat_pendukung || 'Tidak ada')}</div>
+            <div class="alat-cell list-cell">${esc(a.paket_alat || 'Tidak ada')}</div>
+            <div class="alat-cell action-cell">
+              <div class="alat-stok-num">${a.stok}</div>
+              ${mode === 'delete'
+                ? `<button type="button" class="alat-action-btn" onclick="deleteId=${a.id};document.getElementById('modalHapusAlat').classList.add('show')"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg></button>`
+                : `<button type="button" class="alat-action-btn" onclick="bukaEditor(${a.id})">Edit</button>`}
+            </div>
+          </div>`).join('')}
+      `).join('') || '<p style="text-align:center;padding:30px;color:#777;">Belum ada alat.</p>';
+    }
+
+    async function quickKondisi(id, kondisi) {
+      const a = dataAlat.find(x => x.id === id);
+      await fetch('/api/alat/' + id, {
+        method: 'PUT', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...a, kategori: a.nama_kategori, kondisi })
+      });
+      a.kondisi = kondisi;
+      toast('Kondisi diperbarui.');
+    }
+
+    function bukaEditor(id) {
+      document.getElementById('viewList').style.display = 'none';
+      document.getElementById('viewForm').style.display = 'block';
+      if (!id) {
+        ['alatId','nama_alat','kategori','deskripsi'].forEach(k => document.getElementById(k).value = '');
+        document.getElementById('kondisi').value = 'Baru';
+        document.getElementById('stok').value = 1;
+        document.getElementById('harga_sewa').value = 0;
+        document.getElementById('alat_pendukung').value = 'Tidak ada';
+        document.getElementById('paket_alat').value = 'Tidak ada';
+        setFoto('');
+      } else {
+        const a = dataAlat.find(x => x.id === id);
+        document.getElementById('alatId').value = a.id;
+        document.getElementById('nama_alat').value = a.nama_alat;
+        document.getElementById('kategori').value = a.nama_kategori;
+        document.getElementById('deskripsi').value = a.deskripsi || '';
+        document.getElementById('kondisi').value = a.kondisi;
+        document.getElementById('stok').value = a.stok;
+        document.getElementById('harga_sewa').value = a.harga_sewa || 0;
+        document.getElementById('alat_pendukung').value = (a.alat_pendukung || 'Tidak ada').replace(/\n/g, ', ');
+        document.getElementById('paket_alat').value = (a.paket_alat || 'Tidak ada').replace(/\n/g, ', ');
+        setFoto(a.gambar || '');
+      }
+    }
+
+    function tutupEditor() { document.getElementById('viewForm').style.display = 'none'; document.getElementById('viewList').style.display = 'block'; }
+    function setFoto(src) {
+      document.getElementById('gambarValue').value = src;
+      const img = document.getElementById('fotoPreview'), ph = document.getElementById('fotoPh');
+      img.style.display = src ? 'block' : 'none'; ph.style.display = src ? 'none' : 'inline';
+      if (src) img.src = src;
+    }
+    function hapusFoto(e) { e.stopPropagation(); document.getElementById('fileFoto').value = ''; document.getElementById('gambarUrl').value = ''; setFoto(''); }
+    function handleFile(e) { const f = e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = ev => setFoto(ev.target.result); r.readAsDataURL(f); }
+    const ubahStok = d => { const el = document.getElementById('stok'); el.value = Math.max(0, Number(el.value || 0) + d); };
+    const kurangList = id => { const el = document.getElementById(id); const arr = el.value.split(',').map(s=>s.trim()).filter(Boolean); arr.pop(); el.value = arr.length ? arr.join(', ') : 'Tidak ada'; };
+    const tambahList = id => { const el = document.getElementById(id); if (el.value.trim().toLowerCase() === 'tidak ada') el.value = ''; else if (el.value.trim() && !el.value.trim().endsWith(',')) el.value += ', '; el.focus(); };
+
+    async function simpanAlat() {
+      const id = document.getElementById('alatId').value;
+      const body = {
+        nama_alat: document.getElementById('nama_alat').value.trim(),
+        kategori: document.getElementById('kategori').value.trim(),
+        kondisi: document.getElementById('kondisi').value,
+        stok: Number(document.getElementById('stok').value || 1),
+        harga_sewa: Number(document.getElementById('harga_sewa').value || 0),
+        alat_pendukung: document.getElementById('alat_pendukung').value,
+        paket_alat: document.getElementById('paket_alat').value,
+        deskripsi: document.getElementById('deskripsi').value.trim(),
+        gambar: document.getElementById('gambarValue').value
+      };
+      const res = await fetch(id ? '/api/alat/' + id : '/api/alat', {
+        method: id ? 'PUT' : 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
+      });
+      if (!res.ok) return toast((await res.json()).error || 'Gagal menyimpan');
+      tutupEditor(); loadAlat(); toast('Alat tersimpan (kategori baru otomatis dibuat).');
+    }
+
+    async function konfirmasiHapus() {
+      const res = await fetch('/api/alat/' + deleteId, { method: 'DELETE' });
+      const data = await res.json();
+      document.getElementById('modalHapusAlat').classList.remove('show');
+      loadAlat(); toast(data.message);
+    }
+
+    loadAlat();
+  </script>
+</body>
+</html>

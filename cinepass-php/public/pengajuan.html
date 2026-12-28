@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CinePass — Pengajuan</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .action-btn-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 2px;
+    }
+    .action-btn-row.single {
+      grid-template-columns: 1fr;
+    }
+    .bukti-drop-frame {
+      background: #fff;
+      color: #111;
+      border-radius: 10px;
+      padding: 12px;
+      min-height: 290px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      cursor: pointer;
+      border: 1.5px solid rgba(255, 255, 255, 0.9);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+      overflow: hidden;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    .bukti-drop-frame.is-dragover {
+      background: #f0f0f0;
+      border-style: dashed;
+      border-color: #000;
+    }
+    .bukti-drop-frame img {
+      width: 100%;
+      max-height: 266px;
+      object-fit: contain;
+      border-radius: 6px;
+    }
+    .bukti-drop-ph {
+      font-size: 12px;
+      color: #555;
+      line-height: 1.6;
+      padding: 12px;
+    }
+    .bukti-info-box {
+      border: 1.2px solid rgba(255, 255, 255, 0.72);
+      border-radius: 11px;
+      background: rgba(255, 255, 255, 0.18);
+      padding: 14px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .bukti-meta-line {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11.5px;
+      color: #fff;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.3);
+      padding-bottom: 7px;
+    }
+  </style>
+</head>
+<body>
+  <header class="navbar">
+    <a href="form-ajuan.html" class="navbar-brand"><span class="brand-mark">C</span><span>CinePass</span></a>
+    <nav class="navbar-center">
+      <a href="form-ajuan.html">Beranda</a>
+      <a href="pengajuan.html" class="active">Pengajuan</a>
+    </nav>
+    <div class="nav-right-group">
+      <span class="role-badge" id="roleBadge">Student</span>
+      <button type="button" class="nav-logout-btn" onclick="logout()">Keluar</button>
+    </div>
+  </header>
+
+  <main class="page-shell page-shell-wide">
+    <div class="top-search-bar">
+      <div class="search-pill">
+        <input id="topSearch" placeholder="Search Alat..." oninput="document.getElementById('searchInput').value=this.value;loadPengajuan();">
+        <button type="button" onclick="loadPengajuan()"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button>
+      </div>
+      <a href="form-ajuan.html" class="circle-bag-btn" title="Buat Form Ajuan Baru">
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+      </a>
+    </div>
+
+    <div class="pengajuan-split">
+      <aside class="pengajuan-side">
+        <div class="search-pill white">
+          <input id="searchInput" placeholder="23456789012" oninput="loadPengajuan()">
+          <button type="button" onclick="loadPengajuan()"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button>
+        </div>
+        <div class="sub-list" id="listBox"></div>
+      </aside>
+
+      <section>
+        <h2 style="font-size:17px; font-weight:700; margin-bottom:13px;" id="statusTitle">Status: —</h2>
+        <input type="hidden" id="editId">
+
+        <div class="field-group"><label class="field-label">Nama</label><input class="cp-input" id="editNama"></div>
+        <div class="field-group"><label class="field-label">Kelas</label><input class="cp-input" id="editKelas"></div>
+        <div class="field-row-2">
+          <div class="field-group">
+            <label class="field-label">Email</label>
+            <div class="inline-wrap"><input class="cp-input" type="email" id="editEmail"><button type="button" class="inline-send" onclick="toast('Kode ulang dikirim ke email.')">send</button></div>
+          </div>
+          <div class="field-group">
+            <label class="field-label">Kode Verifikasi Email</label>
+            <div class="inline-wrap has-badge">
+              <input class="cp-input" id="editOtp" value="••••••" readonly>
+              <span class="inline-badge verified" id="editOtpBadge"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.8"><path d="M20 6L9 17l-5-5"/></svg></span>
+            </div>
+          </div>
+        </div>
+        <div class="field-group"><label class="field-label">Alasan Peminjaman</label><textarea class="cp-textarea" id="editAlasan"></textarea></div>
+
+        <!-- Baris tombol: Ubah Data Form + Upload Bukti Bayar (sebelahan untuk Alumni) -->
+        <div class="action-btn-row single" id="actionBtnRow">
+          <button type="button" class="btn-pill btn-block" id="btnUbah" onclick="ubahPengajuan()">Ubah Data Form</button>
+          <button type="button" class="btn-pill btn-pill-dark btn-block" id="btnOpenBukti" style="display:none;" onclick="bukaModalBukti()">Upload Bukti Bayar</button>
+        </div>
+
+        <div style="height:1px; background:#d0d0d0; margin:18px 0;"></div>
+
+        <div style="font-size:14px; font-weight:700; margin-bottom:10px;">Alat yang diajukkan</div>
+        <div class="eq-grid-light" id="selectedAlatGrid" style="margin-bottom:16px;"></div>
+
+        <button type="button" class="btn-pill btn-pill-dark btn-block" onclick="if(document.getElementById('editId').value)document.getElementById('modalHapus').classList.add('show')">Hapus Form Ajuan</button>
+      </section>
+    </div>
+  </main>
+
+  <!-- Modal Split Frosted Glass: Upload Bukti Pembayaran (khusus Alumni, gaya mirip gambar referensi) -->
+  <div class="modal-backdrop" id="modalBukti" onclick="if(event.target===this)tutupModalBukti()">
+    <div class="glass-modal wide">
+      <div class="split-modal-grid">
+        <!-- Kiri: Preview / Dropzone Gambar Bukti Pembayaran -->
+        <div class="bukti-drop-frame" id="buktiDropFrame" onclick="document.getElementById('buktiTransferFile').click()">
+          <img id="buktiPreviewImg" style="display:none;" alt="Bukti Pembayaran">
+          <div class="bukti-drop-ph" id="buktiDropPh">
+            <strong style="display:block;font-size:13px;color:#111;margin-bottom:4px;">Klik atau Drop Gambar</strong>
+            Upload foto bukti transfer (JPG / PNG)
+          </div>
+          <input type="file" id="buktiTransferFile" accept="image/*" style="display:none;" onchange="handleBuktiFile(this.files[0])">
+        </div>
+
+        <!-- Kanan: Keterangan Pembayaran -->
+        <div style="display:flex; flex-direction:column; gap:8px;">
+          <p style="font-weight:700; font-size:14px; margin:0; text-align:left;">Keterangan Pembayaran</p>
+          <div class="bukti-info-box">
+            <div class="bukti-meta-line">
+              <span>Total Tagihan</span>
+              <strong id="modalTotalHarga">Rp 0</strong>
+            </div>
+            <div class="bukti-meta-line">
+              <span>Status Tagihan</span>
+              <strong id="modalStatusTagihan">Menunggu Pembayaran</strong>
+            </div>
+            <div style="font-size:11px; color:rgba(255,255,255,0.9); line-height:1.55; margin-top:4px;">
+              Transfer sesuai total tagihan ke rekening TeFa CinePass, lalu klik atau seret foto struk transfer ke kotak sebelah kiri.
+            </div>
+            <div id="modalNamaFile" style="font-size:10.5px; color:#fff; opacity:0.9; margin-top:auto;"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="glass-btn-row">
+        <button type="button" class="btn-pill btn-pill-dark" id="btnUploadBukti" onclick="uploadBukti()">Upload Bukti</button>
+        <button type="button" class="btn-pill" onclick="tutupModalBukti()">Tutup</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="modalUpdated" onclick="if(event.target===this)this.classList.remove('show')">
+    <div class="glass-modal compact"><p style="font-weight:700;">Data form berhasil diubah!</p></div>
+  </div>
+  <div class="modal-backdrop" id="modalHapus">
+    <div class="glass-modal compact">
+      <p style="font-weight:700;">Apakah Anda Yakin untuk Menghapus Ajuan ini?</p>
+      <div class="glass-btn-row">
+        <button type="button" class="btn-pill btn-pill-dark" onclick="hapusPengajuan()">Iya</button>
+        <button type="button" class="btn-pill" onclick="document.getElementById('modalHapus').classList.remove('show')">Tidak</button>
+      </div>
+    </div>
+  </div>
+  <div class="modal-backdrop" id="modalDeleted">
+    <div class="glass-modal compact">
+      <p style="font-weight:700;">Ajuan Berhasil Dihapus</p>
+      <div class="glass-btn-stack" style="margin-bottom:0;">
+        <a href="form-ajuan.html" class="btn-pill btn-pill-dark btn-block">Kembali ke beranda</a>
+        <button type="button" class="btn-pill btn-pill-mid btn-block" onclick="document.getElementById('modalDeleted').classList.remove('show');loadPengajuan();">Tutup</button>
+      </div>
+    </div>
+  </div>
+  <div class="cp-toast" id="toast"></div>
+
+  <script>
+    const MONTHS = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+    const fmtDt = v => { if (!v) return '-'; const d = new Date(v); return `${String(d.getDate()).padStart(2,'0')} ${MONTHS[d.getMonth()]}, ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`; };
+    const fmtRp = n => 'Rp ' + Number(n || 0).toLocaleString('id-ID');
+    const esc = s => String(s || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    const toast = m => { const t = document.getElementById('toast'); t.textContent = m; t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 2800); };
+
+    let sessionRole = 'student';
+    let allData = [];
+    let currentId = null;
+    let selectedBuktiData = null;
+
+    async function logout() {
+      const res = await fetch('/api/auth/logout', { method: 'POST' });
+      const data = await res.json();
+      location.href = data.redirect || '/login.html';
+    }
+
+    async function init() {
+      const meRes = await fetch('/api/auth/me');
+      if (meRes.status === 401) { location.href = '/login.html'; return; }
+      const me = await meRes.json();
+      sessionRole = me.role;
+
+      const isAlumni = sessionRole === 'alumni';
+      document.getElementById('roleBadge').textContent = isAlumni ? 'Alumni' : 'Student';
+      document.getElementById('actionBtnRow').classList.toggle('single', !isAlumni);
+      document.getElementById('btnOpenBukti').style.display = isAlumni ? 'inline-flex' : 'none';
+
+      await loadPengajuan();
+    }
+
+    async function loadPengajuan() {
+      const q = document.getElementById('searchInput').value.trim();
+      const res = await fetch('/api/pengajuan?search=' + encodeURIComponent(q));
+      if (res.status === 401) { location.href = '/login.html'; return; }
+      allData = await res.json();
+
+      const listBox = document.getElementById('listBox');
+      if (!allData.length) {
+        listBox.innerHTML = '<p style="font-size:11px;color:#777;padding:10px;">Tidak ada data.</p>';
+        document.getElementById('btnOpenBukti').disabled = true;
+        return;
+      }
+      document.getElementById('btnOpenBukti').disabled = false;
+      if (!currentId || !allData.some(x => x.id === currentId)) currentId = allData[0].id;
+
+      listBox.innerHTML = allData.map(p => {
+        const it = (p.items && p.items[0]) || {};
+        return `
+          <div class="sub-item ${p.id === currentId ? 'active' : ''}" onclick="pilih(${p.id})">
+            <div class="sub-name">${esc(p.nama)}</div>
+            <div class="sub-reason">${esc(p.alasan_peminjaman)}</div>
+            <div class="sub-meta">
+              <div><div>Ambil : ${fmtDt(it.tgl_ambil)}</div><div>Kembali: ${fmtDt(it.tgl_kembali)}</div></div>
+              <span class="sub-status ${p.status.toLowerCase()}">${esc(p.status === 'Terambil' ? 'Approved' : p.status)}</span>
+            </div>
+          </div>`;
+      }).join('');
+      pilih(currentId, false);
+    }
+
+    function pilih(id, rerender = true) {
+      const p = allData.find(x => x.id === id);
+      if (!p) return;
+      currentId = id;
+      selectedBuktiData = null;
+
+      if (rerender) document.querySelectorAll('.sub-item').forEach((el, i) => el.classList.toggle('active', allData[i] && allData[i].id === id));
+
+      const editable = p.status === 'Diajukan';
+      document.getElementById('editId').value = p.id;
+      document.getElementById('statusTitle').textContent = 'Status: ' + (p.status === 'Terambil' ? 'Approved' : p.status);
+      document.getElementById('editNama').value = p.nama;
+      document.getElementById('editKelas').value = p.kelas;
+      document.getElementById('editEmail').value = p.email;
+      document.getElementById('editAlasan').value = p.alasan_peminjaman;
+      document.getElementById('editOtpBadge').classList.toggle('verified', Boolean(p.email_verified));
+
+      ['editNama','editKelas','editEmail','editAlasan'].forEach(k => {
+        const el = document.getElementById(k);
+        el.readOnly = !editable;
+        el.classList.toggle('is-muted', !editable);
+      });
+      document.getElementById('btnUbah').disabled = !editable;
+
+      if (sessionRole === 'alumni') {
+        document.getElementById('btnOpenBukti').textContent = p.bukti_pembayaran ? 'Lihat / Ganti Bukti' : 'Upload Bukti Bayar';
+      }
+
+      document.getElementById('selectedAlatGrid').innerHTML = (p.items || []).map(i => `
+        <div class="eq-card-light">
+          <div class="eq-light-thumb"><img src="${esc(i.gambar)}" alt="${esc(i.nama_alat)}"></div>
+          <div class="eq-light-body">
+            <div>
+              <div class="eq-light-head"><span class="eq-light-title">${esc(i.nama_alat)}</span><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg></div>
+              <div class="eq-light-cat">${esc(i.nama_kategori)}</div>
+            </div>
+            <div class="eq-light-foot">
+              <div><div>Ambil : ${fmtDt(i.tgl_ambil)}</div><div>Kembali: ${fmtDt(i.tgl_kembali)}</div></div>
+              <strong>${i.jumlah}x</strong>
+            </div>
+          </div>
+        </div>`).join('') || '<p style="font-size:11px;color:#777;">Tidak ada alat.</p>';
+    }
+
+    function bukaModalBukti() {
+      if (sessionRole !== 'alumni') return;
+      const p = allData.find(x => x.id === currentId);
+      if (!p) return toast('Pilih pengajuan terlebih dahulu.');
+
+      selectedBuktiData = null;
+      document.getElementById('buktiTransferFile').value = '';
+      document.getElementById('modalNamaFile').textContent = '';
+      document.getElementById('modalTotalHarga').textContent = fmtRp(p.total_harga);
+      document.getElementById('modalStatusTagihan').textContent = p.tagihan ? p.tagihan.status_tagihan : 'Menunggu Pembayaran';
+
+      const img = document.getElementById('buktiPreviewImg');
+      const ph = document.getElementById('buktiDropPh');
+      const btn = document.getElementById('btnUploadBukti');
+
+      if (p.bukti_pembayaran) {
+        img.src = p.bukti_pembayaran;
+        img.style.display = 'block';
+        ph.style.display = 'none';
+        btn.textContent = 'Ganti Bukti';
+      } else {
+        img.src = '';
+        img.style.display = 'none';
+        ph.style.display = 'block';
+        btn.textContent = 'Upload Bukti';
+      }
+
+      document.getElementById('modalBukti').classList.add('show');
+    }
+
+    function tutupModalBukti() {
+      document.getElementById('modalBukti').classList.remove('show');
+    }
+
+    // Drag & Drop pada kotak bukti di dalam modal
+    const dropFrame = document.getElementById('buktiDropFrame');
+    ['dragenter', 'dragover'].forEach(ev => {
+      dropFrame.addEventListener(ev, e => { e.preventDefault(); e.stopPropagation(); dropFrame.classList.add('is-dragover'); });
+    });
+    ['dragleave', 'drop'].forEach(ev => {
+      dropFrame.addEventListener(ev, e => { e.preventDefault(); e.stopPropagation(); dropFrame.classList.remove('is-dragover'); });
+    });
+    dropFrame.addEventListener('drop', e => {
+      const f = e.dataTransfer && e.dataTransfer.files[0];
+      if (f) handleBuktiFile(f);
+    });
+
+    function handleBuktiFile(file) {
+      if (!file) return;
+      if (!file.type.startsWith('image/')) {
+        return toast('Format file harus berupa gambar (JPG/PNG).');
+      }
+      const r = new FileReader();
+      r.onload = ev => {
+        selectedBuktiData = ev.target.result;
+        const img = document.getElementById('buktiPreviewImg');
+        img.src = selectedBuktiData;
+        img.style.display = 'block';
+        document.getElementById('buktiDropPh').style.display = 'none';
+        document.getElementById('modalNamaFile').textContent = 'File dipilih: ' + file.name;
+        document.getElementById('btnUploadBukti').textContent = 'Simpan Bukti';
+      };
+      r.readAsDataURL(file);
+    }
+
+    async function uploadBukti() {
+      const id = document.getElementById('editId').value;
+      if (!id) return toast('Pilih pengajuan terlebih dahulu.');
+      if (!selectedBuktiData) {
+        document.getElementById('buktiTransferFile').click();
+        return;
+      }
+
+      const btn = document.getElementById('btnUploadBukti');
+      btn.disabled = true;
+      btn.textContent = 'Mengupload...';
+
+      const res = await fetch(`/api/pengajuan/${id}/bukti`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ bukti_pembayaran: selectedBuktiData })
+      });
+      const data = await res.json();
+      btn.disabled = false;
+
+      if (!res.ok) {
+        btn.textContent = 'Simpan Bukti';
+        return toast(data.error || 'Gagal mengupload bukti pembayaran.');
+      }
+
+      selectedBuktiData = null;
+      tutupModalBukti();
+      toast(data.message);
+      await loadPengajuan();
+    }
+
+    async function ubahPengajuan() {
+      const id = document.getElementById('editId').value;
+      const res = await fetch('/api/pengajuan/' + id, {
+        method: 'PUT', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          nama: document.getElementById('editNama').value.trim(),
+          kelas: document.getElementById('editKelas').value.trim(),
+          email: document.getElementById('editEmail').value.trim(),
+          alasan_peminjaman: document.getElementById('editAlasan').value.trim()
+        })
+      });
+      if (res.ok) { document.getElementById('modalUpdated').classList.add('show'); loadPengajuan(); }
+    }
+
+    async function hapusPengajuan() {
+      const id = document.getElementById('editId').value;
+      await fetch('/api/pengajuan/' + id, { method: 'DELETE' });
+      document.getElementById('modalHapus').classList.remove('show');
+      currentId = null;
+      document.getElementById('modalDeleted').classList.add('show');
+    }
+
+    init();
+  </script>
+</body>
+</html>

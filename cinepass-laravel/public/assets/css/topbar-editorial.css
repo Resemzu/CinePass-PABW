@@ -1,0 +1,23 @@
+/* Monochrome editorial search/cart controls */
+.main-container .top-bar{display:flex;align-items:center;gap:12px;min-height:46px;margin:0 0 20px}
+.main-container .back-button[hidden]{display:none!important}
+.main-container .back-button{box-sizing:border-box;display:grid;place-items:center;flex:0 0 42px;width:42px;height:42px;padding:0;border:1px solid #222;border-radius:50%;background:#f2f2f0;color:#141414;cursor:pointer;transition:background .16s,color .16s,border-color .16s}
+.main-container .back-button:hover{background:#171717;color:#fff;border-color:#171717}
+.main-container .back-button svg{display:block;width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.main-container .global-search-form{position:relative;box-sizing:border-box;display:flex;align-items:center;flex:1;min-width:0;height:43px;padding:0 45px 0 18px;border:1px solid #202020;border-radius:999px;background:#dededc;color:#111;gap:0}
+.main-container .global-search-input{box-sizing:border-box;width:100%;height:40px;padding:0;border:0;outline:0;background:transparent;color:#171717;font:10px/1 var(--cp-mono,'Courier New',monospace);letter-spacing:.15px}
+.main-container .global-search-input::placeholder{color:#626260;opacity:1}
+.main-container .search-mark{position:absolute;right:15px;top:50%;width:16px;height:16px;transform:translateY(-50%);fill:none;stroke:#141414;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+.main-container .cart-pill-btn{box-sizing:border-box;flex:0 0 52px;width:52px;height:43px;padding:0;border:1px solid #202020;border-radius:999px;background:#dededc;color:#111;display:grid;place-items:center;transition:background .16s,color .16s,border-color .16s;position:relative}
+.main-container .cart-pill-btn svg{display:block;width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
+.main-container .cart-pill-btn b{position:absolute;top:-5px;right:-3px;display:grid;place-items:center;min-width:16px;height:16px;padding:0 4px;border:1px solid #222;border-radius:999px;background:#111;color:#fff;font:600 8px/1 var(--cp-mono,'Courier New',monospace)}
+.main-container .cart-pill-btn:hover{background:#171717;color:#fff;border-color:#171717}
+body.category-catalog .main-container .back-button{background:#171717;color:#fff;border-color:#777}
+body.category-catalog .main-container .back-button:hover{background:#fff;color:#111;border-color:#fff}
+body.category-catalog .main-container .global-search-form{background:#262626;border-color:#aaa;color:#fff}
+body.category-catalog .main-container .global-search-input{color:#fff}
+body.category-catalog .main-container .global-search-input::placeholder{color:#b8b8b8}
+body.category-catalog .main-container .search-mark{stroke:#eee}
+body.category-catalog .main-container .cart-pill-btn{background:#262626;color:#fff;border-color:#aaa}
+body.category-catalog .main-container .cart-pill-btn:hover{background:#fff;color:#111;border-color:#fff}
+@media(max-width:620px){.main-container .top-bar{gap:8px;min-height:40px;margin-bottom:15px}.main-container .global-search-form{height:40px;padding-left:14px;padding-right:40px}.main-container .global-search-input{height:38px;font-size:9px}.main-container .search-mark{right:13px;width:15px;height:15px}.main-container .cart-pill-btn{flex-basis:45px;width:45px;height:40px}.main-container .cart-pill-btn svg{width:17px;height:17px}.main-container .back-button{flex-basis:38px;width:38px;height:38px}}

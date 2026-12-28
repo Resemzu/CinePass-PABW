@@ -1,0 +1,16 @@
+/* Editorial monochrome navbar, with balanced type and spacing */
+.cp-navbar{box-sizing:border-box;min-height:62px;display:grid;grid-template-columns:minmax(190px,1fr) auto minmax(160px,1fr);align-items:center;gap:28px;padding:11px clamp(24px,4.5vw,64px);background:#050505;color:#fff}
+.cp-navbar .cp-brand{display:inline-flex;align-items:center;justify-self:start;gap:11px;color:#fff;text-decoration:none}
+.cp-navbar .cp-brand-icon{box-sizing:border-box;display:grid;place-items:center;position:relative;width:31px;height:31px;border:1px solid #f7f7f7;border-radius:5px;background:#f7f7f7;color:#090909;font:700 17px/1 var(--cp-mono,'Courier New',monospace);letter-spacing:-1.2px}
+.cp-navbar .cp-brand-icon:after{content:"";position:absolute;right:5px;top:5px;width:4px;height:4px;border:1px solid #111;border-radius:50%;background:#f7f7f7}
+.cp-navbar .cp-brand-text{font:600 17px/1 var(--cp-mono,'Courier New',monospace);letter-spacing:-.55px;color:#fff}
+.cp-navbar .cp-nav-links{justify-self:center;display:flex;align-items:center;justify-content:center;gap:clamp(25px,4.3vw,60px);margin:0;padding:0}
+.cp-navbar .cp-nav-links a{position:relative;display:inline-flex;align-items:center;min-height:34px;color:#e9e9e9;text-decoration:none;font:400 11px/1 var(--cp-mono,'Courier New',monospace);letter-spacing:.1px;white-space:nowrap;transition:color .15s}
+.cp-navbar .cp-nav-links a:hover,.cp-navbar .cp-nav-links a.active{color:#fff;font-weight:600}
+.cp-navbar .cp-nav-links a.active:after{content:"";position:absolute;left:0;right:0;bottom:0;height:1px;background:#fff}
+.cp-navbar .cp-nav-actions{justify-self:end;display:flex;align-items:center;gap:15px}
+.cp-navbar .cp-user-pill{display:inline-flex;align-items:center;justify-content:center;min-width:70px;height:28px;padding:0 13px;border:1px solid #e7e7e7;border-radius:999px;background:transparent;color:#fff;font:500 9px/1 var(--cp-mono,'Courier New',monospace);letter-spacing:.2px}
+/* Remove legacy amber active color and decorative status marks without affecting cart count */
+.cp-navbar .cp-nav-links a.active,.cp-navbar .cp-nav-links a.active:hover{color:#fff}
+.cp-navbar .cp-nav-links a.active:after{background:#fff}
+@media(max-width:760px){.cp-navbar{grid-template-columns:auto 1fr;gap:10px 14px;padding:10px 16px}.cp-navbar .cp-brand{grid-column:1}.cp-navbar .cp-nav-actions{grid-column:2;grid-row:1}.cp-navbar .cp-nav-links{grid-column:1/-1;grid-row:2;justify-self:stretch;justify-content:space-between;gap:12px;border-top:1px solid #292929;padding-top:8px}.cp-navbar .cp-nav-links a{min-height:26px;font-size:9px}.cp-navbar .cp-nav-links a.active:after{bottom:-1px}.cp-navbar .cp-brand-text{font-size:15px}.cp-navbar .cp-user-pill{height:25px;min-width:62px;font-size:8px}}
